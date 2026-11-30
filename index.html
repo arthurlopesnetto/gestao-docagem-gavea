@@ -1295,14 +1295,15 @@ function vEstoque(m){
   const cat=ui.estCat||"Todos";
   m.append(el("div",{class:"row"},el("div",{class:"chips"},["Todos"].concat(CATS_EST).map(c=>el("button",{class:"chip","aria-pressed":cat===c,text:c,onclick:()=>{ui.estCat=c;render()}}))),el("span",{class:"spacer"}),
     isPlan()?el("button",{class:"btn sm",text:"Novo item",onclick:()=>formItem(null)}):null,el("button",{class:"btn sm",text:"Registrar recebimento",onclick:()=>formReceb(null)})));
+  const lowIds=new Set(low.map(i=>i.id));
   (cat==="Todos"?CATS_EST:[cat]).forEach(cc=>{
     const items=arr("estoque_itens").filter(i=>i.categoria===cc&&i.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome));
     if(!items.length&&cat==="Todos")return;
     const c=el("div",{class:"card"},el("div",{class:"row"},el("h3",{style:"font-size:20px",text:cc+" ("+items.length+")"})));
     const l=el("div",{class:"list"});
-    items.forEach(i=>{const s=+i.saldo||0,mn=+i.minimo||0,cap=Math.max(mn*3,s,1);const lowv=mn>0&&s<=mn;const uso=emUso(i.id);
+    items.forEach(i=>{const s=+i.saldo||0,mn=+i.minimo||0,cap=Math.max(mn*3,s,1);const lowv=lowIds.has(i.id);const zer=!lowv&&s<=0;const uso=emUso(i.id);
       l.append(el("div",{class:"li",style:"flex-wrap:wrap"},el("div",{class:"main stock",style:"min-width:200px"},el("div",{},el("div",{class:"t",text:i.nome}),el("div",{class:"s num",text:nf.format(s)+" "+i.unidade+" disponível · mínimo "+nf.format(mn)+(uso.total?" · "+nf.format(uso.total)+" em uso":"")+(i.codigo_almox?" · cód. "+i.codigo_almox:"")})),
-        lowv?el("span",{class:"pill p-bad",text:"repor"}):el("span",{class:"pill p-ok",text:"ok"}),
+        lowv?el("span",{class:"pill p-bad",text:"repor"}):zer?el("span",{class:"pill p-mute",text:"zerado"}):el("span",{class:"pill p-ok",text:"ok"}),
         el("div",{class:"meter"+(lowv?" low":"")},el("b",{style:"width:"+Math.min(100,s/cap*100)+"%"}),el("u",{style:"left:"+Math.min(100,mn/cap*100)+"%"}))),
         el("div",{class:"row"},i.categoria==="Ferramentas"?[el("button",{class:"btn sm",text:"Emprestar",onclick:()=>formMov(i,"Empréstimo")}),uso.total?el("button",{class:"btn sm",text:"Devolução",onclick:()=>formMov(i,"Devolução")}):null]:el("button",{class:"btn sm",text:"− Saída",onclick:()=>formMov(i,"Saída")}),
           el("button",{class:"btn sm",text:"+ Entrada",onclick:()=>formMov(i,"Entrada")}),isPlan()?el("button",{class:"btn sm",text:"Editar",onclick:()=>formItem(i)}):null)));});
