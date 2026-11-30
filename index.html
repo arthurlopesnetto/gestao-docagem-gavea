@@ -1375,12 +1375,16 @@ function formReq(r,pre){
     if(!r&&pre)Object.assign(qty,pre.qty||{});else if(!r)lowStock().forEach(i=>{qty[i.id]=Math.max(1,Math.ceil((+i.minimo||0)*2-(+i.saldo||0)))});
     const pe=el("input",{id:"rq_pe",type:"date",value:r?r.precisa_em||"":(pre&&pre.precisa_em)||""}),ob=el("textarea",{id:"rq_o"});ob.value=r?r.obs||"":(pre&&pre.obs)||"";
     const box=el("div",{class:"tbl",style:"max-height:50vh;overflow:auto"});const t=el("table");t.append(el("tr",{},["Item","Saldo","Mín.","Pedir"].map(h=>el("th",{text:h}))));
+    const nrm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const grp=[];
     CATS_EST.forEach(cc=>{const items=arr("estoque_itens").filter(i=>i.categoria===cc&&i.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome));if(!items.length)return;
-      t.append(el("tr",{},el("td",{colspan:"4",style:"font-weight:600;background:var(--surface2)",text:cc})));
+      const hd=el("tr",{},el("td",{colspan:"4",style:"font-weight:600;background:var(--surface2)",text:cc}));t.append(hd);const g={hd,rows:[]};grp.push(g);
       items.forEach(i=>{const inp=el("input",{type:"number",min:"0",step:"1",style:"width:80px;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:4px","aria-label":"Quantidade de "+i.nome,value:qty[i.id]||""});inp.addEventListener("input",()=>{qty[i.id]=+inp.value||0});
-        t.append(el("tr",{},el("td",{style:"white-space:normal",text:i.nome+" ("+i.unidade+")"}),el("td",{class:"r",text:nf.format(+i.saldo||0)}),el("td",{class:"r",text:nf.format(+i.minimo||0)}),el("td",{},inp)));});});
+        const tr=el("tr",{},el("td",{style:"white-space:normal",text:i.nome+" ("+i.unidade+")"+(i.codigo_almox?" · "+i.codigo_almox:"")}),el("td",{class:"r",text:nf.format(+i.saldo||0)}),el("td",{class:"r",text:nf.format(+i.minimo||0)}),el("td",{},inp));t.append(tr);g.rows.push({tr,q:nrm(i.nome+" "+(i.codigo_almox||"")+" "+cc)});});});
     box.append(t);const er=el("div",{class:"err"});
-    b.append(el("div",{class:"sub",text:r?"":pre?"Já preenchi com o que falta para a pintura de amanhã. Ajuste o que precisar.":"Já preenchi os itens abaixo do mínimo com o dobro do mínimo menos o saldo. Ajuste o que precisar."}),box,el("div",{class:"frow"},field("Precisa em",pe)),field("Observação",ob),er,
+    const busca=el("input",{id:"rq_busca",type:"search",placeholder:"Buscar item pelo nome ou código (ex.: luva, bota 42, EPI-0016)","aria-label":"Buscar item",autocomplete:"off",style:"width:100%"});
+    const semRes=el("div",{class:"empty",style:"display:none",text:"Nenhum item encontrado com esse nome."});
+    busca.addEventListener("input",()=>{const ts=nrm(busca.value).split(/\s+/).filter(Boolean);let tot=0;grp.forEach(g=>{let n=0;g.rows.forEach(x=>{const ok=ts.every(w=>x.q.includes(w));x.tr.style.display=ok?"":"none";if(ok)n++;});g.hd.style.display=n?"":"none";tot+=n;});semRes.style.display=tot?"none":"";});
+    b.append(el("div",{class:"sub",text:r?"":pre?"Já preenchi com o que falta para a pintura de amanhã. Ajuste o que precisar.":"Já preenchi os itens abaixo do mínimo com o dobro do mínimo menos o saldo. Ajuste o que precisar."}),busca,semRes,box,el("div",{class:"frow"},field("Precisa em",pe)),field("Observação",ob),er,
       el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar requisição",onclick:async()=>{
         const itens=Object.keys(qty).filter(k=>+qty[k]>0&&S.estoque_itens.has(k)).map(k=>{const i=S.estoque_itens.get(k);const old=r?r.itens.find(x=>x.item_id===k):null;return{item_id:k,nome:i.nome,unidade:i.unidade,codigo_almox:i.codigo_almox||"",qtd:+qty[k],recebido:old?+old.recebido||0:0}});
         if(!itens.length){er.textContent="Informe ao menos um item.";return}
