@@ -666,7 +666,7 @@ function vPainel(m){
   m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Painel do dia"}),el("div",{class:"sub",text:fmtDate(d)+" · visão geral das frentes"})),el("div",{class:"row"},el("button",{class:"btn sm",text:"Relatório diário",onclick:()=>relatorioDiario(d)}),canGest()?el("button",{class:"btn sm",text:"Resumo semanal",onclick:()=>resumoSemanal(d)}):null,ui.who?el("button",{class:"btn sm",text:"Hora parada",onclick:()=>formParada(null)}):null,ui.who?el("button",{class:"btn sm",text:"Lição aprendida",onclick:()=>formLicao(null)}):null,ui.who?el("button",{class:"btn sm",text:"NC / incidente",onclick:()=>formNC(null)}):null,canAdmin()?el("button",{class:"btn sm",text:"Painel do cliente",onclick:formCliCfg}):null,canAdmin()?el("button",{class:"btn sm",text:"Acessos por área",onclick:formAcessos}):null,canAdmin()?el("button",{class:"btn sm",text:"Dados do projeto",onclick:formProjeto}):null)));
   if(!me()){m.append(el("div",{class:"notice warn",text:"Escolha seu nome no topo. Supervisores lançam nas suas frentes; Planejamento aprova no fim do dia."}));
     m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px;margin-bottom:8px",text:"Acesso rápido"}),el("div",{class:"row"},Object.keys(MODES).map(k=>el("button",{class:"btn",text:MODES[k],onclick:()=>setMode(k)})))));}
-  {const gs=cranes();const sem=gs.filter(g=>{const p=cranePos(g.id,d);return !p||p.data!==d});const sol=arr("manobras").filter(x=>x.situacao==="Solicitada").length;
+  {const gs=cranes().filter(craneMob);const sem=gs.filter(g=>{const p=cranePos(g.id,d);return !p||p.data!==d});const sol=arr("manobras").filter(x=>x.situacao==="Solicitada").length;
     if(sem.length)m.append(el("div",{class:"notice warn"},el("b",{text:"Posição dos guindastes: "}),sem.map(g=>g.codigo).join(", ")+" sem posição informada hoje. ",el("button",{class:"btn sm",text:"Informar",onclick:()=>{ui.tab="manobras";ui.manView="mapa";ls.set("tab","manobras");render()}})));
     if(arr("diesel_receb").length||arr("diesel_abast").length||+dCfg().estoque_inicial){const ds=dStats();if(ds.baixo)m.append(el("div",{class:"notice bad"},el("b",{text:"Diesel no mínimo: "}),nf.format(Math.round(ds.est))+" L no tanque (mínimo "+nf.format(ds.min)+" L). ",el("button",{class:"btn sm",text:"Avisar Suprimentos",onclick:()=>alertSup(ds)})));}
     {const pb=["Dia","Noite"].map(t=>ptDoc(d,t)).filter(p=>p&&p.bloqueio&&p.bloqueio.ativo);if(pb.length)m.append(el("div",{class:"notice bad"},el("b",{text:"Pintura bloqueada: "}),pb.map(p=>"turno "+p.turno.toLowerCase()).join(" e ")+" fora das premissas Jotun, aguardando aval e liberação assinada. ",el("button",{class:"btn sm",text:"Ver",onclick:()=>{ui.tab="servicos";ui.frente="Pintura";ls.set("tab","servicos");ls.set("frente","Pintura");render()}})));}
@@ -1136,7 +1136,7 @@ function fichaEq(e){const r=eqResumo(e);const st=eqMobSt(e);
 function eqCtlView(m){const eqs=eqVis();const R=eqs.map(e=>[e,eqResumo(e),eqMobSt(e)]);const mob=R.filter(x=>x[2]==="mob"),des=R.filter(x=>x[2]==="desmob"),nao=R.filter(x=>x[2]==="nao");
   m.append(el("div",{class:"kpis"},kpi(mob.length,"Mobilizados"),kpi(nao.length,"Aguardando chegada"),kpi(des.length,"Devolvidos"),kpi(nf.format(R.reduce((s,x)=>s+x[1].dz,0))+" L","Diesel no período"),kpi(nf.format(R.reduce((s,x)=>s+x[1].man,0))+" h","Horas de manutenção","var(--c-man)"),
     kpi(mob.filter(x=>!ckOf(x[0].id,"liberacao").length).length,"Sem liberação para uso",mob.some(x=>!ckOf(x[0].id,"liberacao").length)?"var(--warn)":null)));
-  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Gerar relatório",onclick:formRel}),canCad()?el("button",{class:"btn",text:"Novo equipamento",onclick:()=>formEqCad(null)}):null,el("span",{class:"spacer"}),el("span",{class:"sub",text:"Toque no código para abrir a ficha."})));
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Gerar relatório",onclick:formRel}),el("button",{class:"btn",text:"Etiquetas QR",onclick:formQrEquip}),el("button",{class:"btn",text:"QR dos links de campo",onclick:()=>qrLinks(["checklist","mobilizacao","diesel","nc"])}),canCad()?el("button",{class:"btn",text:"Novo equipamento",onclick:()=>formEqCad(null)}):null,el("span",{class:"spacer"}),el("span",{class:"sub",text:"Toque no código para abrir a ficha."})));
   const tb=el("table",{},el("thead",{},el("tr",{},["Código","Tipo","Fornecedor","Situação","Chegada","Entrega","Dias","Horímetro","H trab.","Diesel L","Manut. h","Cliente h","Diários","NC","Receb.","Liber.","Envio"].map((h,i)=>el("th",{class:i>5&&i<14?"r":null,text:h})))));
   const pil=(ok,t)=>el("span",{class:"pill "+(ok?"p-ok":"p-mute"),text:ok?"✓":t||"—"});
   tb.append(el("tbody",{},R.map(([e,r,st])=>el("tr",{},el("td",{},el("button",{class:"lnk mono",text:e.codigo,onclick:()=>fichaEq(e)})),el("td",{text:e.tipo}),el("td",{text:e.fornecedor||""}),
@@ -1243,6 +1243,65 @@ function relHTML(o){const P=PRJ(),C=cfg();const U=f=>new URL(f,location.href).hr
     '.cmp td,.cmp th{border:1px solid #333;padding:1.2mm 2mm;font-size:9pt;text-align:left}.cmp th{background:#dfe6ee}.concl{font-size:10pt;padding:2.5mm;border-radius:2mm}.concl.ok{background:#dcf2e5}.concl.bad{background:#fde2df}'+
     '@media print{body{background:#fff}.bar{display:none}.pg{margin:0}}';
   return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escH(tit+" · "+P.navio)+'</title><style>'+css+'</style></head><body><div class="bar"><b style="flex:1">'+escH(tit)+'</b><span>Para salvar em PDF: Imprimir › Salvar como PDF</span><button onclick="print()">Imprimir / PDF</button></div>'+capa+body+'</body></html>';}
+/* ---------- links de campo (Arthur, 01/12): recebimento/devolução e checklist de turno, como o link do diesel ---------- */
+function eqStCard(e){const st=eqMobSt(e);const mb=mobOf(e.id)||{};
+  return el("div",{class:"row"},el("b",{style:"font-size:18px",text:e.codigo}),el("span",{class:"spacer"}),el("span",{class:"pill "+(st==="mob"?"p-ok":st==="desmob"?"p-info":"p-mute"),text:st==="mob"?"mobilizado desde "+fmtDate(mb.chegada):st==="desmob"?"devolvido em "+fmtDate(mb.entrega):"aguardando chegada"}));}
+function modeEqMob(m){const one=ui.eqSel&&S.equipamentos.get(ui.eqSel);const eqs=one?[one]:eqVis();
+  m.append(el("div",{class:"notice",text:"Mobilize uma vez, quando o equipamento chega ao site, e desmobilize uma vez, no fim do uso. Entre as duas datas ele conta 24 h por dia, com um checklist a cada turno de 12 h (link separado)."}));
+  const box=el("div",{class:"grid"});
+  const draw=()=>{const t=(ui.eqQ||"").toLowerCase();box.replaceChildren(...eqs.filter(e=>!t||(e.codigo+" "+e.descricao+" "+e.tipo).toLowerCase().includes(t)).map(e=>{const st=eqMobSt(e);const lib=ckOf(e.id,"liberacao")[0];
+    return el("div",{class:"card eqcard"},eqStCard(e),el("div",{text:e.descricao}),el("div",{class:"sub",text:[e.tipo,e.fornecedor].filter(Boolean).join(" · ")}),
+      el("div",{class:"row"},st==="nao"?el("button",{class:"btn pri",text:"Mobilizar (recebimento)",onclick:()=>formMob(e,false)}):null,
+        st==="mob"?el("button",{class:lib?"btn sm":"btn sm pri",text:lib?"Liberação: "+lib.resultado.toLowerCase():"Liberação para uso",onclick:()=>formLib(e)}):null,
+        st==="mob"?el("button",{class:"btn sm bad",text:"Desmobilizar (devolução)",onclick:()=>formMob(e,true)}):null,
+        st==="desmob"?el("button",{class:"btn sm",text:"Comparativo chegada × saída",onclick:()=>abrirRel({tipo:"comparativo",ids:[e.id]})}):null));}));};
+  if(one)m.append(el("div",{class:"row"},el("button",{class:"btn sm",text:"Ver todos os equipamentos",onclick:()=>{ui.eqSel="";render()}})));
+  else{const q=el("input",{type:"search",value:ui.eqQ||"",placeholder:"Buscar código, tipo ou descrição","aria-label":"Buscar equipamento"});q.addEventListener("input",()=>{ui.eqQ=q.value;draw()});m.append(q);}
+  draw();m.append(box);}
+function modeEqCk(m){dateBar(m);const one=ui.eqSel&&S.equipamentos.get(ui.eqSel);
+  if(!one){m.append(el("div",{class:"notice",text:"Um checklist por equipamento a cada turno de 12 h (dia 07–19, noite 19–07). Escaneie o QR code da máquina para abrir direto o dela."}));eqCkView(m);return}
+  const e=one,d=ui.date,t=ui.turno,st=eqMobSt(e),ch=openCall(e.id);const c=ckDia(e.id,d,t),o=ckDia(e.id,d,t==="Dia"?"Noite":"Dia");
+  const card=el("div",{class:"card eqcard"},eqStCard(e),el("div",{style:"font-weight:600",text:e.descricao}),el("div",{class:"sub",text:[e.tipo,e.fornecedor,e.tag].filter(Boolean).join(" · ")}));
+  if(st==="nao"){card.append(el("div",{class:"notice warn",text:"Este equipamento ainda não foi mobilizado. Faça o recebimento antes do primeiro checklist de turno."}),el("button",{class:"btn pri",text:"Mobilizar (recebimento)",onclick:()=>formMob(e,false)}));}
+  else if(st==="desmob"&&mobOf(e.id).entrega<d){card.append(el("div",{class:"notice",text:"Equipamento devolvido em "+fmtDate(mobOf(e.id).entrega)+"."}));}
+  else{if(ch)card.append(el("div",{class:"notice bad"},el("b",{text:"Em manutenção desde "+fmtDate(ch.data)+" "+ch.hora+". "}),ch.problema));
+    card.append(el("div",{class:"row eq-ck"},el("span",{class:"pill "+(c?(c.nc?"p-bad":"p-ok"):"p-warn"),text:"Turno "+t.toLowerCase()+": "+(c?(c.nc?c.nc+" NC":"feito às "+c.hora):"pendente")}),
+        el("span",{class:"pill "+(o?(o.nc?"p-bad":"p-ok"):"p-mute"),text:"Turno "+(t==="Dia"?"noite":"dia")+": "+(o?(o.nc?o.nc+" NC":"feito"):"—")})),
+      c?el("button",{class:"btn",style:"min-height:52px",text:"Ver checklist do turno",onclick:()=>verCk(c)}):el("button",{class:"btn pri",style:"min-height:56px;font-size:17px",text:"Fazer checklist do turno "+t.toLowerCase(),onclick:()=>formCkDia(e)}),
+      el("div",{class:"row"},ch?el("button",{class:"btn sm ok",text:"Encerrar manutenção",onclick:()=>closeCall(e,ch)}):el("button",{class:"btn sm bad",text:"Acionar manutenção",onclick:()=>formCall(e)}),el("span",{class:"spacer"}),
+        ckOf(e.id,"liberacao").length?null:el("button",{class:"btn sm",text:"Liberação para uso",onclick:()=>formLib(e)})));}
+  m.append(card);const H=ckOf(e.id,"diario").slice(0,10);
+  if(H.length)m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Últimos checklists"}),el("div",{class:"list"},H.map(x=>el("div",{class:"li",style:"cursor:pointer",onclick:()=>verCk(x)},el("div",{class:"main"},el("div",{class:"t",text:fmtDate(x.data)+" · "+x.turno.toLowerCase()}),el("div",{class:"s",text:(x.verificador||"")+(x.horimetro_ini!=null?" · horímetro "+nf.format(x.horimetro_ini)+(x.horimetro_fim!=null?" → "+nf.format(x.horimetro_fim):""):"")})),el("span",{class:"pill "+(x.nc?"p-bad":"p-ok"),text:x.nc?x.nc+" NC":"OK"}))))));
+  m.append(el("button",{class:"btn sm",text:"Ver todos os equipamentos",onclick:()=>{ui.eqSel="";render()}}));}
+
+/* ---------- QR codes: etiquetas dos equipamentos e cartazes dos links ---------- */
+const LINKS_CAMPO=()=>[["checklist","Checklist de turno dos equipamentos","Operador ou encarregado faz o checklist de 12 h de cada máquina, com fotos e lubrificação."],
+  ["mobilizacao","Recebimento e devolução de equipamentos","Mobilizar na chegada ao site, liberação para uso e desmobilizar no fim do uso."],
+  ["solicitar","Solicitar manobra","Para cliente, fornecedores e terceiros pedirem uma movimentação de carga."],["executada","Manobra executada fora da programação","Time interno lança manobra feita fora da programação."],
+  ["rigger","App do rigger","Manobras do turno com concluído, não concluído, cancelado ou adiado."],["planilha","Planilha da programação","Programação de manobras só para leitura."],
+  ["rotinas","Rotina de facilities","Checklists de limpeza e organização com foto."],["diesel","Abastecimento de diesel","Lançamento de cada abastecimento com foto da bomba e do horímetro."],
+  ["nc","Registrar não conformidade","Qualquer pessoa registra uma não conformidade com foto; o SMS trata e abre a NC."],["obs","Cartão de observação","Ato inseguro, condição insegura, quase acidente, boa prática."]];
+async function qrData(url,size){const Q=await loadQR();const d=document.createElement("div");new Q(d,{text:url,width:size,height:size,correctLevel:Q.CorrectLevel.M});const c=d.querySelector("canvas");return c?c.toDataURL("image/png"):((d.querySelector("img")||{}).src||"");}
+async function qrImprimir(titulo,items,etiqueta){const w=window.open("","_blank");if(!w){toast("Libere as janelas pop-up deste site para imprimir.");return}
+  w.document.write('<p style="font-family:sans-serif;padding:20px">Gerando QR codes…</p>');
+  const im=[];try{for(const it of items)im.push(await qrData(it.url,etiqueta?320:420))}catch(e){w.document.body.innerHTML='<p style="font-family:sans-serif;padding:20px">Não foi possível gerar os QR codes. Confira a internet e tente de novo.</p>';return}
+  const U=f=>new URL(f,location.href).href;const per=etiqueta?8:6;let pages="";
+  for(let i=0;i<items.length;i+=per)pages+='<section class="pg">'+items.slice(i,i+per).map((it,k)=>etiqueta?
+    '<div class="et"><img class="q" src="'+im[i+k]+'"><div class="tx"><img class="lg" src="'+U("img/rel-logo-p.jpg")+'"><div class="cd">'+escH(it.titulo)+'</div><div class="ds">'+escH(it.sub)+'</div><div class="ac">CHECKLIST DE TURNO</div><div class="hp">Aponte a câmera do celular para o QR code · '+escH(DOC())+'</div></div></div>':
+    '<div class="lk"><img class="lg" src="'+U("img/rel-logo-p.jpg")+'"><div class="tt">'+escH(it.titulo)+'</div><img class="q" src="'+im[i+k]+'"><div class="ds">'+escH(it.sub)+'</div><div class="ur">'+escH(it.url)+'</div></div>').join("")+'</section>';
+  const css='@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#888;color:#111}.bar{position:sticky;top:0;background:#12324f;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;font-size:14px}.bar button{font:inherit;padding:6px 14px;border:0;border-radius:6px;background:#e5661c;color:#fff;cursor:pointer}'+
+    '.pg{width:210mm;height:297mm;margin:10px auto;background:#fff;padding:10mm;display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-content:start;page-break-after:always;break-after:page}'+
+    '.et{height:62mm;border:1.5px dashed #999;border-radius:3mm;display:flex;gap:3mm;padding:3mm;align-items:center}.et .q{width:52mm;height:52mm}.et .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.5mm}.et .lg{height:9mm;align-self:flex-start}.et .cd{font-size:22pt;font-weight:700;color:#12324f}.et .ds{font-size:9pt}.et .ac{font-size:9pt;font-weight:700;color:#fff;background:#1c8a4e;padding:1mm 2mm;align-self:flex-start;border-radius:1mm}.et .hp{font-size:7pt;color:#555}'+
+    '.lk{height:88mm;border:1.5px dashed #999;border-radius:3mm;display:flex;flex-direction:column;align-items:center;padding:3mm;gap:1.5mm;text-align:center}.lk .lg{height:8mm}.lk .tt{font-size:13pt;font-weight:700;color:#12324f}.lk .q{width:50mm;height:50mm}.lk .ds{font-size:8.5pt}.lk .ur{font-size:6.5pt;color:#666;word-break:break-all}'+
+    '@media print{body{background:#fff}.bar{display:none}.pg{margin:0}}';
+  w.document.open();w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escH(titulo)+'</title><style>'+css+'</style></head><body><div class="bar"><b style="flex:1">'+escH(titulo)+'</b><span>'+(etiqueta?"Recorte, plastifique e cole na máquina":"Imprima e cole nos acessos")+'</span><button onclick="print()">Imprimir</button></div>'+pages+'</body></html>');w.document.close();}
+function formQrEquip(){sheet("QR codes dos equipamentos",(b,close)=>{const eqs=eqVis();const TS=[...new Set(eqs.map(e=>e.tipo))];const ft=sel("qe_t",[["","Todos os tipos"]].concat(TS.map(t=>[t,t])),"");const box=el("div",{class:"checks"});
+  const draw=()=>box.replaceChildren(...eqs.filter(e=>!ft.value||e.tipo===ft.value).map(e=>{const c=el("input",{type:"checkbox",id:"qe_"+e.id,value:e.id});c.checked=true;return el("label",{for:c.id},c,e.codigo+" · "+e.descricao)}));ft.addEventListener("change",draw);draw();
+  b.append(el("div",{class:"sub",text:"Etiquetas de 9 × 6 cm (8 por folha A4). O QR abre o checklist de turno da própria máquina; se ela ainda não foi mobilizada, a mesma tela mostra o botão de recebimento."}),field("Tipo",ft),box,
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Gerar etiquetas",onclick:()=>{const ids=[...box.querySelectorAll("input:checked")].map(x=>x.value);if(!ids.length){toast("Escolha ao menos um.");return}
+      qrImprimir("Etiquetas QR · equipamentos",ids.map(id=>S.equipamentos.get(id)).map(e=>({titulo:e.codigo,sub:e.descricao+(e.fornecedor?" · "+e.fornecedor:""),url:APP_URL+"#checklist/"+encodeURIComponent(e.id)})),true)}})));});}
+function qrLinks(keys){const L=LINKS_CAMPO().filter(x=>!keys||keys.includes(x[0]));qrImprimir("QR codes dos links · "+DOC(),L.map(([k,t,d])=>({titulo:t,sub:d,url:APP_URL+"#"+k})),false);}
+const craneMob=g=>{const e=g&&g.equip_id&&S.equipamentos.get(g.equip_id);return !!e&&eqMobSt(e)==="mob"};
 
 /* ===== MANOBRAS ===== */
 /* Fluxo: solicitação (link externo) ou programação interna -> análise de guindaste (tabela de carga x raio no layout do dique)
@@ -1500,7 +1559,8 @@ async function startNow(x){const rg=ls.get("rigger")||(me()?me().nome:"");await 
 
 /* ---- posição dos guindastes ---- */
 function manMapa(m){
-  const gs=cranes();if(!ui.gSel||!S.guindastes.has(ui.gSel))ui.gSel=gs[0]?gs[0].id:"";
+  {const fora=cranes().filter(g=>!craneMob(g));if(fora.length)m.append(el("div",{class:"notice",text:"Só os guindastes mobilizados podem ser posicionados. Fora do site: "+fora.map(g=>g.codigo+(g.equip_id?"":" (sem equipamento vinculado no cadastro)")).join(", ")+"."}));}
+  const gs=cranes().filter(craneMob);if(!ui.gSel||!S.guindastes.has(ui.gSel))ui.gSel=gs[0]?gs[0].id:"";
   const today=gs.filter(g=>{const p=cranePos(g.id,ui.date);return p&&p.data===ui.date}).length;
   m.append(el("div",{class:"notice"+(today<gs.length?" warn":"")},el("b",{text:today+" de "+gs.length+" guindaste(s) com posição informada em "+fmtDate(ui.date)+". "}),"O supervisor confirma todos os dias onde cada guindaste está. Escolha o guindaste e toque no ponto do layout."));
   m.append(el("div",{class:"chips"},gs.map(g=>el("button",{class:"chip","aria-pressed":ui.gSel===g.id,onclick:()=>{ui.gSel=g.id;render()}},el("span",{style:"display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin-right:6px;background:"+(g.cor||"#e5661c")}),g.codigo))));
@@ -1553,13 +1613,9 @@ async function exportXlsx(rows){
 
 /* ---- links e cadastros ---- */
 function manLinks(m){
-  const L=[["solicitar","Solicitar manobra","Para cliente, fornecedores e terceiros. Preenchem item, ponto de içamento, peso, origem e destino; a análise de guindaste roda na hora e a manobra entra pré-programada."],
-    ["executada","Manobra executada fora da programação","Para o time interno lançar manobras feitas que não estavam na programação. Entram como concluídas, para aprovação."],
-    ["rigger","App do rigger","Lista das manobras do turno com botões Concluído / Não concluído / Cancelado / Adiado e horas de início e término."],
-    ["planilha","Planilha da programação","Visão só de leitura da programação para todos no site, com download em Excel."],
-    ["rotinas","Rotinas de facilities","Para o assistente de facilities executar os checklists de limpeza e organização com foto, sem acessar o painel."]];
-  m.append(el("div",{class:"grid"},L.map(([k,t,d])=>{const url=APP_URL+"#"+k;return el("div",{class:"card",style:"display:flex;flex-direction:column;gap:8px"},el("h3",{style:"font-size:20px",text:t}),el("div",{class:"sub",text:d}),el("div",{class:"mono",style:"word-break:break-all",text:url}),
-    el("div",{class:"row"},el("button",{class:"btn sm",text:"Copiar link",onclick:()=>copyText(url)}),el("button",{class:"btn sm pri",text:"Abrir este modo",onclick:()=>setMode(k)})));})));
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Imprimir QR de todos os links",onclick:()=>qrLinks()}),el("button",{class:"btn",text:"Etiquetas QR dos equipamentos",onclick:formQrEquip})));
+  m.append(el("div",{class:"grid"},LINKS_CAMPO().map(([k,t,d])=>{const url=APP_URL+"#"+k;return el("div",{class:"card",style:"display:flex;flex-direction:column;gap:8px"},el("h3",{style:"font-size:20px",text:t}),el("div",{class:"sub",text:d}),el("div",{class:"mono",style:"word-break:break-all",text:url}),
+    el("div",{class:"row"},el("button",{class:"btn sm",text:"Copiar link",onclick:()=>copyText(url)}),el("button",{class:"btn sm",text:"QR code",onclick:()=>qrLinks([k])}),el("button",{class:"btn sm pri",text:"Abrir",onclick:()=>{location.hash=k}})));})));
   m.append(el("div",{class:"notice",text:"Quem abrir o link entra direto no modo. Se o navegador abrir o app completo, a pessoa toca no atalho correspondente no Painel. No protótipo, gravar exige login; quem não tiver pode enviar a solicitação por e-mail ou WhatsApp pelo próprio formulário."}));
   if(!isPlan()){m.append(el("div",{class:"notice",text:"Cadastros de guindastes, locais e parâmetros de içamento ficam com o Planejamento."}));return;}
   const c=icCfg();const gc=el("div",{class:"card"},el("div",{class:"row"},el("h3",{style:"font-size:20px",text:"Guindastes e tabelas de carga"}),el("span",{class:"spacer"}),el("button",{class:"btn sm",text:"Novo guindaste",onclick:()=>formGuindaste(null)})));
@@ -1598,14 +1654,14 @@ function formRegras(){sheet("Regras de içamento",(b,close)=>{const c=icCfg();co
       const ok2=await save("config","engenharia",{emails:em.value.split(/[\n,;]+/).map(s=>s.trim()).filter(s=>/^[^@\s]+@[^@\s]+$/.test(s))});if(ok1&&ok2){close();toast("Regras salvas.")}}})));});}
 
 /* ---- modos de link (externo, interno, rigger, planilha) ---- */
-const MODES={solicitar:"Solicitar manobra",executada:"Manobra fora da programação",rigger:"Manobras do turno",planilha:"Programação de manobras",diesel:"Abastecimento de diesel",sms:"Documentação SMS",obs:"Cartão de observação",cliente:"Painel do cliente",rotinas:"Rotinas de facilities"};
+const MODES={solicitar:"Solicitar manobra",executada:"Manobra fora da programação",rigger:"Manobras do turno",planilha:"Programação de manobras",diesel:"Abastecimento de diesel",sms:"Documentação SMS",obs:"Cartão de observação",cliente:"Painel do cliente",rotinas:"Rotinas de facilities",mobilizacao:"Recebimento e devolução de equipamentos",checklist:"Checklist de turno dos equipamentos",nc:"Registrar não conformidade"};
 function setMode(k){ui.mode=k||"";$("#main").dataset.mode="";ls.set("mode",ui.mode);try{if(!k&&location.hash)history.replaceState(null,"",location.pathname+location.search)}catch(e){}window.scrollTo(0,0);render();}
 function modeShell(m){
   document.body.classList.toggle("moded",!!ui.mode);
   document.body.classList.toggle("cli",ui.mode==="cliente");const isCli=ui.mode==="cliente";
   const back=isCli&&!canAdmin()?null:el("div",{class:"row"},isCli?el("button",{class:"btn sm",text:"Configurar",onclick:formCliCfg}):null,el("button",{class:"btn sm",text:"Sair deste modo",onclick:()=>setMode("")}));
   m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:isCli?cliCfg().titulo:MODES[ui.mode]}),el("div",{class:"sub",text:DOC()+" · "+PRJ().local})),back));
-  ({solicitar:modeSolicitar,executada:modeExecutada,rigger:modeRigger,planilha:m2=>{dateBar(m2);manPlanilha(m2,true)},diesel:modeDiesel,sms:modeSms,obs:modeObs,cliente:modeCliente,rotinas:modeRotinas}[ui.mode])(m);
+  ({solicitar:modeSolicitar,executada:modeExecutada,rigger:modeRigger,planilha:m2=>{dateBar(m2);manPlanilha(m2,true)},diesel:modeDiesel,sms:modeSms,obs:modeObs,cliente:modeCliente,rotinas:modeRotinas,mobilizacao:modeEqMob,checklist:modeEqCk,nc:modeObs}[ui.mode])(m);
 }
 function dateBar(m){const d=el("input",{type:"date",value:ui.date,"aria-label":"Data"});d.addEventListener("change",()=>{ui.date=d.value||todayISO();render()});
   m.append(el("div",{class:"row noprint"},d,el("div",{class:"chips"},["Dia","Noite"].map(t=>el("button",{class:"chip","aria-pressed":ui.turno===t,text:t==="Dia"?"Dia 07–19":"Noite 19–07",onclick:()=>{ui.turno=t;render()}})))));}
@@ -3404,18 +3460,18 @@ function inspRel(d){const ls_=inspL().filter(i=>i.data===d);if(!ls_.length)retur
    obs_cards {data, hora, tipo, local, descricao, foto, autor (cadastro ou anônimo), status Nova|Tratada|Virou NC, nc_id}
    ncs {numero, tipo, data, local, descricao, gravidade, responsavel, acao, prazo, status Aberta|Em tratamento|Encerrada, encerramento{em,por,evidencia,fotos}, origem_obs, fotos, hist[]}
    O cartão de observação abre por QR code (#obs) para qualquer pessoa no dique. */
-const OBS_TIPOS=["Ato inseguro","Condição insegura","Quase acidente","Boa prática","Sugestão de melhoria","Meio ambiente"];
+const OBS_TIPOS=["Não conformidade","Ato inseguro","Condição insegura","Quase acidente","Boa prática","Sugestão de melhoria","Meio ambiente"];
 const NC_TIPOS=["Não conformidade de qualidade","Não conformidade de SMS","Incidente / quase acidente","Acidente sem afastamento","Acidente com afastamento","Ocorrência ambiental","Dano material"];
 const NC_PILL={"Aberta":"p-bad","Em tratamento":"p-warn","Encerrada":"p-ok"};
 const ncsL=()=>arr("ncs").sort((a,b)=>String(b.numero).localeCompare(String(a.numero)));
 const ncAtras=n=>n.status!=="Encerrada"&&n.prazo&&n.prazo<todayISO();
 function ncNext(){const k=arr("ncs").map(n=>+(String(n.numero||"").match(/(\d+)$/)||[0,0])[1]).reduce((a,b)=>Math.max(a,b),0)+1;return"NC-"+String(k).padStart(3,"0")}
 function modeObs(m){if(ui.obsOk){m.append(el("div",{class:"card",style:"display:flex;flex-direction:column;gap:10px"},el("div",{class:"notice ok",text:"Obrigado! O cartão foi registrado e vai para o time de SMS."}),el("button",{class:"btn",text:"Enviar outro",onclick:()=>{ui.obsOk=false;render()}})));return}
-  const st={tipo:"",foto:null};const er=el("div",{class:"err"});const fs=el("div",{class:"sub"});
-  const tb=el("div",{class:"chips"},OBS_TIPOS.map(t=>{const b=el("button",{class:"chip","aria-pressed":false,text:t,onclick:()=>{st.tipo=t;tb.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b))}});return b}));
+  const st={tipo:ui.mode==="nc"?"Não conformidade":"",foto:null};const er=el("div",{class:"err"});const fs=el("div",{class:"sub"});
+  const tb=el("div",{class:"chips"},OBS_TIPOS.map(t=>{const b=el("button",{class:"chip","aria-pressed":st.tipo===t,text:t,onclick:()=>{st.tipo=t;tb.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b))}});return b}));
   const lo=el("input",{id:"ob_l",placeholder:"Onde? (ex.: dique BB, convés, tanque 3)"});const ds=el("textarea",{id:"ob_d",placeholder:"O que você viu? Se puder, diga também o que foi feito na hora."});
   const au=pSel("ob_a","",{ph:"Seu nome (ou deixe em branco para anônimo)"});const fi=el("input",{id:"ob_f",type:"file",accept:"image/*",capture:"environment"});
-  const box=el("div",{class:"card",style:"display:flex;flex-direction:column;gap:10px"},el("div",{class:"notice",text:"Cartão de observação de SMS e qualidade. Leva um minuto e ajuda a evitar acidentes."}),
+  const box=el("div",{class:"card",style:"display:flex;flex-direction:column;gap:10px"},el("div",{class:"notice",text:(ui.mode==="nc"?"Registre a não conformidade com local, descrição e foto. O time de SMS e qualidade recebe, trata e abre a NC formal.":"Cartão de observação de SMS e qualidade. Leva um minuto e ajuda a evitar acidentes.")}),
     el("div",{class:"sub",text:"Tipo"}),tb,field("Local",lo),field("Descrição",ds),field("Foto (opcional)",fi),fs,field("Quem observou",au),er,
     el("button",{class:"btn pri",text:"Enviar cartão",onclick:async ev=>{if(!st.tipo){er.textContent="Escolha o tipo.";return}if(!ds.value.trim()){er.textContent="Descreva o que viu.";return}
       ev.target.disabled=true;const f=fi.files.length?await uploadPhotos([...fi.files],fs):[];
@@ -3805,7 +3861,7 @@ function formMedProd(){const d=ui.date;const L=medPropostas(d);sheet("Medir pela
 const histL=()=>arr("hist_plano").sort((a,b)=>(a.ordem||0)-(b.ordem||0));
 function histDia(d,t){return histL().filter(h=>h.ini<=d&&d<=h.fim).reduce((s,h)=>s+(t==="Noite"?+h.noite||0:t==="Dia"?+h.dia||0:(+h.dia||0)+(+h.noite||0)),0);}
 function planHist(m){if(!histL().length){m.append(el("div",{class:"card empty",text:"Sem plano de efetivo cadastrado."}));return}
-  m.append(el("div",{class:"chips"},[["","Plano atual (BID rev07)"],["q","Com o quadro de efetivo enviado (184)"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":(ui.histQ||"")===k,text:l,onclick:()=>{ui.histQ=k;render()}}))));
+  m.append(el("div",{class:"chips"},[["","Plano atual (BID rev07)"],["q","Com o quadro de efetivo enviado ("+quadroL().reduce((t,l)=>t+l[3]+l[4],0)+")"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":(ui.histQ||"")===k,text:l,onclick:()=>{ui.histQ=k;render()}}))));
   const H=ui.histQ?histQuadro():histL();
   const ini=H.reduce((x,h)=>!x||h.ini<x?h.ini:x,""),fim=H.reduce((x,h)=>!x||h.fim>x?h.fim:x,"");const ds=[];for(let d=ini;d<=fim;d=addDays(d,1))ds.push(d);
   const fr=[...new Set(H.map(h=>h.frente))];const COR=["#12324f","#e5661c","#1c8a4e","#2563a8","#b77900","#7a4fa3","#c0362c","#4a7d8c","#8c6d4a","#5b6b7a","#a33f6b"];
@@ -3822,7 +3878,7 @@ function planHist(m){if(!histL().length){m.append(el("div",{class:"card empty",t
   const hd=ds.reduce((s,d)=>s+fr.reduce((x,f)=>x+val(d,f),0),0);
   m.append(el("div",{class:"kpis"},kpi(pico.v,"Pico de efetivo ("+fmtDate(pico.d)+")"),kpi(nf.format(hd),"Homem-dia planejado"),kpi(nf.format(hd*12),"HH planejado (12 h)"),kpi(histDia(ui.date)||0,"Planejado em "+fmtDate(ui.date)),kpi(real(ui.date),"Real em "+fmtDate(ui.date))));
   m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Histograma de efetivo (dia + noite)"}),el("div",{class:"legend"},fr.map((f,k)=>el("span",{},el("i",{style:"background:"+COR[k%COR.length]}),f)),el("span",{},el("i",{style:"background:#111"}),"Real lançado")),
-    el("div",{class:"gwrap",style:"overflow-x:auto"},svg),el("div",{class:"sub",text:(ui.histQ?"Quadro de Efetivo – Docagem (184) distribuído no período de cada frente do plano atual.":"Plano do Plano de Ação BID rev07 (quadro de efetivo, equipe HSE e histograma de pintura em 22 dias).")+" O real vem do efetivo lançado pelos supervisores."})));
+    el("div",{class:"gwrap",style:"overflow-x:auto"},svg),el("div",{class:"sub",text:(ui.histQ?"Quadro de Efetivo – Docagem distribuído no período de cada frente do plano atual.":"Plano do Plano de Ação BID rev07 (quadro de efetivo, equipe HSE e histograma de pintura em 22 dias).")+" O real vem do efetivo lançado pelos supervisores."})));
   m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Plano por função"}),el("div",{class:"tbl wrap"},el("table",{},el("thead",{},el("tr",{},["Frente","Empresa","Função","Dia","Noite","Período"].map((h,i)=>el("th",{class:i>2&&i<5?"r":null,text:h})))),
     el("tbody",{},H.map(h=>el("tr",{},el("td",{text:h.frente}),el("td",{text:h.empresa}),el("td",{text:h.funcao}),el("td",{class:"r",text:h.dia}),el("td",{class:"r",text:h.noite}),el("td",{text:fmtDate(h.ini)+" a "+fmtDate(h.fim)}))))))));
   histCompara(m);}
@@ -3833,7 +3889,7 @@ const ORG_PADRAO={gerente:{cargo:"Gerente geral",desc:"Responsável por todo o p
   colunas:[{cargo:"Coordenador de engenharia",desc:"Movimentação de carga, logística, planos de içamento e facilities. Apoio ao comercial junto com Contratos.",nome:"",
       areas:[{nome:"Engenharia",linhas:[["Assistente de engenharia",1]]},{nome:"Logística e facilities",linhas:[["Supervisor operacional",2],["Supervisor de logística / facilities",1],["Aux. mecânica (compressor / gerador)",4],["Almoxarife",1],["Auxiliar de almoxarife",2],["Auxiliar de limpeza",4]]},{nome:"Movimentação de carga / manobras",linhas:[["Guindasteiro",1],["Rigger",3]]}]},
     {cargo:"Coordenador de contratos",desc:"Controle administrativo e financeiro. Interface com o comercial, junto com a Engenharia.",nome:"",
-      areas:[{nome:"Administrativo / financeiro",linhas:[["Administrativo",1]]},{nome:"Planejamento",linhas:[["Planejamento",1]]},{nome:"Supervisão geral",linhas:[["Supervisor geral (noite)",1]]},{nome:"Controle de acesso",linhas:[["Portaló – catraca do refeitório",2]]}]},
+      areas:[{nome:"Administrativo / financeiro",linhas:[["Administrativo",1]]},{nome:"Planejamento",linhas:[["Planejamento",1]]},{nome:"Supervisão geral",linhas:[["Supervisor geral (noite)",1]]},{nome:"Controle de acesso",linhas:[["Portaló – catraca do refeitório",2]]},{nome:"HSE",linhas:[["Técnico de segurança · dia",3],["Técnico de segurança · noite",2]]}]},
     {cargo:"Coordenador de produção",desc:"Execução dos serviços: tratamento e pintura, caldeiraria, IRATA, mecânica e demais.",nome:"",
       areas:[{nome:"Tratamento e pintura",linhas:[["Supervisor de pintura",2],["Equipe Seafast (terceiro)",96]]},{nome:"Caldeiraria",linhas:[["Supervisor de caldeiraria",1],["Encarregado de caldeiraria / solda",2],["Equipe Caldeiraria IRATA (terceiro)",32]]},
         {nome:"Mecânica",linhas:[["Supervisor de mecânica",1],["Encarregado de mecânica",2]]},{nome:"IRATA",linhas:[["Supervisor IRATA",2],["Equipe Sclean (terceiro)",12]]},{nome:"Elétrica",linhas:[["Encarregado de elétrica",1],["Eletricista",6]]}]}]};
@@ -3852,7 +3908,7 @@ function planOrg(m){const o=orgCfg();const tot=o.colunas.reduce((s,c)=>s+orgCol(
   m.append(card);
   m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Responsabilidades no app"}),el("div",{class:"tbl wrap"},el("table",{},el("thead",{},el("tr",{},["Coordenação","Áreas do app que acompanha"].map(h=>el("th",{text:h})))),
     el("tbody",{},[[o.colunas[0],"Equipamentos (mobilização, checklists, relatórios de recebimento e devolução), Manobras e planos de içamento, Facilities (estoque, diesel, limpeza, refeitório)"],
-      [o.colunas[1],"Financeiro e PPU, medições, VOR, Planejamento (cronograma, histograma), controle de acesso e efetivo"],
+      [o.colunas[1],"Financeiro e PPU, medições, VOR, Planejamento (cronograma, histograma), controle de acesso e efetivo, HSEQ (PT, NC, cartões de observação)"],
       [o.colunas[2],"Serviços (pintura, caldeiraria, IRATA, mecânica, elétrica), produção, paradas, time sheet, aprovação dos relatórios diários"]].map(([c,t])=>el("tr",{},el("td",{text:c.cargo+(c.nome?" · "+c.nome:"")}),el("td",{text:t}))))))));}
 function formOrg(){if(!canAdmin())return;const o=JSON.parse(JSON.stringify(orgCfg()));
   sheet("Organograma · nomes e quantidades",(b,close)=>{const g=el("input",{id:"og_g",value:o.gerente.nome||""});g.addEventListener("input",()=>o.gerente.nome=g.value);
@@ -3860,7 +3916,7 @@ function formOrg(){if(!canAdmin())return;const o=JSON.parse(JSON.stringify(orgCf
     o.colunas.forEach((c,i)=>{const n=el("input",{id:"og_c"+i,value:c.nome||""});n.addEventListener("input",()=>c.nome=n.value);b.append(el("h4",{text:c.cargo}),field("Nome",n));
       c.areas.forEach((a,j)=>{const r=el("input",{value:a.resp||"",placeholder:"Responsável da área (opcional)","aria-label":"Responsável "+a.nome});r.addEventListener("input",()=>a.resp=r.value);
         b.append(el("div",{class:"card",style:"background:var(--surface2);display:flex;flex-direction:column;gap:6px"},el("b",{text:a.nome}),r,a.linhas.map(l=>{const q=el("input",{type:"number",min:"0",value:l[1],style:"max-width:90px","aria-label":l[0]});q.addEventListener("input",()=>l[1]=+q.value||0);return el("div",{class:"row"},el("span",{style:"flex:1",text:l[0]}),q)})))});});
-    b.append(el("div",{class:"row"},el("button",{class:"btn sm",text:"Voltar ao quadro enviado",onclick:async()=>{if(confirm("Voltar ao organograma do Quadro de Efetivo (184)?")&&await save("config","organograma",Object.assign({},ORG_PADRAO,{atualizado_por:ui.who,atualizado_em:new Date().toISOString()}))){close();toast("Organograma restaurado.")}}}),el("span",{class:"spacer"}),
+    b.append(el("div",{class:"row"},el("button",{class:"btn sm",text:"Voltar ao quadro enviado",onclick:async()=>{if(confirm("Voltar ao organograma do Quadro de Efetivo?")&&await save("config","organograma",Object.assign({},ORG_PADRAO,{atualizado_por:ui.who,atualizado_em:new Date().toISOString()}))){close();toast("Organograma restaurado.")}}}),el("span",{class:"spacer"}),
       el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{delete o.id;if(await save("config","organograma",Object.assign(o,{atualizado_por:ui.who,atualizado_em:new Date().toISOString()}))){close();toast("Organograma salvo.")}}})));});}
 
 /* ===== QUADRO DE EFETIVO × HISTOGRAMA (análise de 01/12) =====
@@ -3870,12 +3926,12 @@ const QUADRO_PADRAO=[["Gestão","Gávea","Coordenador de engenharia",1,0],["Gest
   ["Pintura","Gávea","Supervisor de pintura",1,1],["Pintura","Seafast","Supervisor de pintura",1,1],["Pintura","Seafast","Encarregado/líder de pintura",3,1],["Pintura","Seafast","Hidrojatista / pintor",32,32],["Pintura","Seafast","Operador de bomba",8,8],["Pintura","Seafast","Ajudante",5,5],
   ["Caldeiraria e mecânica","Gávea/MPG","Supervisor de caldeiraria",1,0],["Caldeiraria e mecânica","Gávea/MPG","Encarregado de caldeiraria/solda",1,1],["Caldeiraria e mecânica","Gávea/MPG","Supervisor de mecânica",1,0],["Caldeiraria e mecânica","Gávea/MPG","Encarregado de mecânica",1,1],
   ["Caldeiraria IRATA","Gávea","Supervisor IRATA",1,1],["Caldeiraria IRATA","Caldeiraria Irata","IRATA N3",4,4],["Caldeiraria IRATA","Caldeiraria Irata","IRATA N1 soldador",4,4],["Caldeiraria IRATA","Caldeiraria Irata","IRATA N1 caldeireiro",8,8],
-  ["Resgate","Sclean","IRATA N3",2,2],["Resgate","Sclean","IRATA N1",4,4],["Movimentação de carga","Gávea","Guindasteiro",1,0],["Movimentação de carga","Gávea","Rigger",3,0]];
+  ["Resgate","Sclean","IRATA N3",2,2],["Resgate","Sclean","IRATA N1",4,4],["Movimentação de carga","Gávea","Guindasteiro",1,0],["Movimentação de carga","Gávea","Rigger",3,0],["HSE","Gávea","Técnico de segurança",3,2]];
 const QUADRO_NOTAS={"Gestão":"Entram coordenador e assistente de engenharia; portaló/catraca (2) estava em Movimentação de carga no plano.","Logística e facilities":"Entram 2 supervisores operacionais (dia e noite).",
   "Pintura":"Hidrojatista/pintor dobra de 16+16 para 32+32 e o supervisor Seafast ganha a noite. É a maior mudança: confirme com a Seafast, porque mexe em refeitório, ônibus, vestiário e EPI.",
   "Caldeiraria e mecânica":"Faltam os 8 mecânicos de ânodos que o plano previa (MPG). Se a instalação de ânodos segue com a Gávea, inclua no quadro.","Caldeiraria IRATA":"Mesmo total (34); o quadro detalha N3, soldador e caldeireiro.",
   "Resgate":"Sclean (N3 + 2 N1 por turno) bate com a equipe de resgate do plano. No organograma ela está dentro de IRATA.","Movimentação de carga":"Plano tinha supervisor de movimentação e operador de guindaste também à noite; o quadro só tem turno do dia. Sem rigger/guindasteiro à noite, manobra noturna fica impossível.",
-  "HSE":"O quadro não tem HSE (plano: 1 supervisor + 8 técnicos). Obrigatório para PT, resgate e vigia: precisa voltar.","Acesso":"O quadro não tem operadores de cherry picker/PTA (plano: 8 dia + 4 noite). Defina quem opera as 12 PEMT (NR-35 / NR-18) — Seafast ou locadora."};
+  "HSE":"Quadro: 5 técnicos (3 dia + 2 noite) sob o coordenador de contratos. O plano tinha 9 (1 supervisor, 6 técnicos de campo, 2 administrativos). Confira se 2 técnicos à noite cobrem PT, vigia e resgate em fundo e bordo.","Acesso":"O quadro não tem operadores de cherry picker/PTA (plano: 8 dia + 4 noite). Defina quem opera as 12 PEMT (NR-35 / NR-18) — Seafast ou locadora."};
 const quadroL=()=>{const c=S.config.get("quadro_efetivo");return c&&Array.isArray(c.linhas)?c.linhas:QUADRO_PADRAO};
 function histPico(H){H=H||histL();const ini=H.reduce((x,h)=>!x||h.ini<x?h.ini:x,""),fim=H.reduce((x,h)=>!x||h.fim>x?h.fim:x,"");let b={d:"",v:0};for(let d=ini;d&&d<=fim;d=addDays(d,1)){const v=H.filter(h=>h.ini<=d&&d<=h.fim).reduce((s,h)=>s+(+h.dia||0)+(+h.noite||0),0);if(v>b.v)b={d,v}}return b;}
 function histQuadro(){const H=histL();const per={};H.forEach(h=>{const p=per[h.frente]=per[h.frente]||{ini:h.ini,fim:h.fim};if(h.ini<p.ini)p.ini=h.ini;if(h.fim>p.fim)p.fim=h.fim});
@@ -3887,10 +3943,10 @@ function histCompara(m){const H=histL(),Q=histQuadro();const fr=[...new Set(H.ma
   const pP=histPico(H),pQ=histPico(Q);const qT=Q.reduce((s,q)=>s+q.dia+q.noite,0);const falta=rows.filter(r=>!r.qd&&!r.qn).reduce((s,r)=>s+r.pd+r.pn,0);
   m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Quadro de efetivo enviado × plano do histograma"}),
     el("div",{class:"kpis"},kpi(pP.v,"Pico do plano ("+fmtDate(pP.d)+")"),kpi(qT,"Quadro de efetivo"),kpi(pQ.v,"Pico com o quadro"),kpi(falta,"Funções do plano fora do quadro",falta?"var(--bad)":null),kpi(qT+falta,"Pico realista (quadro + faltantes)","var(--warn)")),
-    el("div",{class:"notice warn",text:"O total quase bate ("+pP.v+" no plano × "+qT+" no quadro), mas a composição é outra: a pintura cresce 35 pessoas e saem HSE e operadores de PEMT. Somando o que falta, o pico vai para cerca de "+(qT+falta)+" pessoas — é esse número que dimensiona refeitório, transporte, vestiário e EPI."}),
+    el("div",{class:"notice warn",text:"O total quase bate ("+pP.v+" no plano × "+qT+" no quadro), mas a composição é outra: a pintura cresce 35 pessoas, o HSE fica menor e saem os operadores de PEMT. Somando o que falta, o pico vai para cerca de "+(qT+falta)+" pessoas — é esse número que dimensiona refeitório, transporte, vestiário e EPI."}),
     el("div",{class:"tbl wrap"},el("table",{},el("thead",{},el("tr",{},["Frente","Plano dia","Plano noite","Quadro dia","Quadro noite","Diferença","Análise"].map((h,i)=>el("th",{class:i&&i<6?"r":null,text:h})))),
       el("tbody",{},rows.map(r=>{const df=r.qd+r.qn-r.pd-r.pn;return el("tr",{},el("td",{text:r.f}),...[r.pd,r.pn,r.qd,r.qn].map(v=>el("td",{class:"r num",text:v})),el("td",{class:"r num",style:df?"font-weight:600;color:"+(df<0?"var(--bad)":"var(--warn)"):null,text:(df>0?"+":"")+df}),el("td",{text:QUADRO_NOTAS[r.f]||""}))})))),
-    el("div",{class:"sub",text:"Plano = maior quantidade simultânea da frente no histograma atual. Quadro = Quadro de Efetivo – Docagem (184), usando o período de cada frente do plano."})));}
+    el("div",{class:"sub",text:"Plano = maior quantidade simultânea da frente no histograma atual. Quadro = Quadro de Efetivo – Docagem (com HSE), usando o período de cada frente do plano."})));}
 
 /* ===== CUSTOS (mão de obra própria + subcontratados) ===== */
 /* custo_mo, contratos, custo_lanc: leitura e escrita só para editores (mesma regra da PPU). */
@@ -4589,8 +4645,9 @@ function reportDia(d){
   });
 }
 
-{const h=(location.hash||"").slice(1);if(MODES[h]){ui.mode=h;ls.set("mode",h)}else{const s0=ls.get("mode")||"";ui.mode=MODES[s0]?s0:""}}
-window.addEventListener("hashchange",()=>{const h=(location.hash||"").slice(1);if(MODES[h]){ui.mode=h;ls.set("mode",h);render()}});
+const hashMode=()=>{const[h,x]=(location.hash||"").slice(1).split("/");if(!MODES[h])return"";ui.eqSel=x?decodeURIComponent(x):"";return h};
+{const h=hashMode();if(h){ui.mode=h;ls.set("mode",h)}else{const s0=ls.get("mode")||"";ui.mode=MODES[s0]?s0:""}}
+window.addEventListener("hashchange",()=>{const h=hashMode();if(h){ui.mode=h;ls.set("mode",h);render()}});
 connect();
 })();
 </script>
