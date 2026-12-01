@@ -161,6 +161,26 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
 .acc-grid{display:flex;flex-direction:column;gap:6px}
 .report h4{font-family:var(--f-display);font-size:19px;margin:14px 0 4px}
 .tbl{overflow-x:auto}
+.lnk{background:none;border:0;padding:0;color:var(--info,#2563a8);cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:2px}
+.eqcard .lnk.code{font-family:var(--f-mono);font-size:12px}
+.eq-nao{opacity:.8;border-style:dashed}.eq-des{background:var(--surface2)}.eq-ck{gap:6px;flex-wrap:wrap}
+.ckx{display:flex;flex-direction:column;gap:10px}.ckx-sec{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ckx-h{background:var(--navy,#12324f);color:#fff;font-weight:600;font-size:13px;padding:6px 10px;text-transform:uppercase;letter-spacing:.04em}
+.ckx-r{display:grid;grid-template-columns:1fr auto;gap:6px 8px;padding:8px 10px;border-top:1px solid var(--line);align-items:center}
+.ckx-r.is-nc{background:var(--bad-soft)}.ckx-t{font-size:14px;line-height:1.35}.ckx-t .n{color:var(--muted);margin-right:4px;font-variant-numeric:tabular-nums}
+.ckx-bs{display:flex;gap:4px}.ckx-b{min-width:42px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:600;font-size:13px;cursor:pointer}
+.ckx-b.c[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}.ckx-b.nc[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:#fff}.ckx-b.na[aria-pressed="true"]{background:var(--muted);border-color:var(--muted);color:#fff}
+.ckx-o{grid-column:1/-1;width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}.ckx-add{grid-column:1/-1;justify-self:start;min-height:26px;font-size:12px;padding:2px 8px}
+.fslots{display:flex;flex-direction:column;gap:8px}.fslot{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.fslot label{font-weight:600;font-size:13px}.fslot-im{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fslot-im img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.org-top{display:flex;justify-content:center}.org-link{width:2px;height:18px;background:var(--line);margin:0 auto}
+.org-box{border-radius:10px;padding:10px 12px;text-align:center}.org-box.ger{background:var(--navy,#12324f);color:#fff;min-width:260px}.org-box.coord{background:var(--accent);color:var(--accent-fg,#fff)}
+.org-c{font-family:var(--f-display);font-size:17px;font-weight:600;letter-spacing:.03em}.org-n{font-size:14px;margin-top:2px}.org-n.vazio{opacity:.7;font-style:italic}.org-d{font-size:12px;opacity:.9;margin-top:4px;line-height:1.35}
+.org-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;border-top:2px solid var(--line);padding-top:14px}.org-col{display:flex;flex-direction:column;gap:8px;position:relative}
+.org-tot{font-size:12px;color:var(--muted);text-align:center}.org-area{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface2)}.org-l{font-size:13px;margin-top:4px;display:flex;flex-direction:column;gap:2px}
+.org-arrow{position:absolute;right:-13px;top:22px;font-size:18px;color:var(--muted)}
+@media (max-width:700px){.org-arrow{display:none}}
+
 .tbl table{border-collapse:collapse;width:100%;font-size:14px}
 .tbl th,.tbl td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -445,7 +465,7 @@ function toast(msg){const t=el("div",{class:"toast",role:"status",text:msg});doc
 function uid(p){return p+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
 /* ---------- state ---------- */
-const COLS=["config","pessoas","equipamentos","horas_equip","manobras","estoque_itens","estoque_mov","limpeza_locais","limpeza_checks","areas","registros","relatorios","chamados_manut","ppu_itens","medicoes","guindastes","pos_guindaste","pontos","requisicoes_almox","refeitorio_dia","diesel_abast","diesel_receb","diesel_equipe","equipes","os_equipe","fac_chamados","cronograma","cron_avanco","pint_dia","pintores","zonas","empresas","funcionarios","sms_tipos","sms_docs","sms_emails","sms_envios","pint_sistema","mob_grupos","mob_itens","vors","efetivo","pts","insp_pint","ncs","obs_cards","clima_prev","sms_ia","alertas","cautelas","servicos","producao","hist_plano","custo_mo","contratos","custo_lanc","paradas","timesheets","restricoes","acoes","reunioes","riscos","rfis","documentos","licoes","punch","desmob_itens","achados","itp_pontos","itp_reg","rel_excecao","pesquisa_cliente","fin_cfg"];
+const COLS=["config","pessoas","equipamentos","horas_equip","manobras","estoque_itens","estoque_mov","limpeza_locais","limpeza_checks","areas","registros","relatorios","chamados_manut","ppu_itens","medicoes","guindastes","pos_guindaste","pontos","requisicoes_almox","refeitorio_dia","diesel_abast","diesel_receb","diesel_equipe","equipes","os_equipe","fac_chamados","cronograma","cron_avanco","pint_dia","pintores","zonas","empresas","funcionarios","sms_tipos","sms_docs","sms_emails","sms_envios","pint_sistema","mob_grupos","mob_itens","vors","efetivo","pts","insp_pint","ncs","obs_cards","clima_prev","sms_ia","alertas","cautelas","servicos","producao","hist_plano","custo_mo","contratos","custo_lanc","paradas","timesheets","restricoes","acoes","reunioes","riscos","rfis","documentos","licoes","punch","desmob_itens","achados","itp_pontos","itp_reg","rel_excecao","pesquisa_cliente","fin_cfg","eq_mob","eq_checks"];
 const S={}; COLS.forEach(c=>S[c]=new Map());
 let db=null, assets=null, loaded=false;
 const ui={tab:ls.get("tab")||"painel", date:todayISO(), turno:"Dia", who:ls.get("who")||"", frente:ls.get("frente")||"Pintura", eqView:"turno", fac:"estoque", manView:"prog", mode:"", planDias:3, gSel:"", mapLabels:false, estCat:"Limpeza", planV:"macro", planAtv:"", recAtv:"", sim:null, smsV:"func", smsEmp:"", smsQ:"", smsEnv:null};
@@ -604,15 +624,15 @@ function myReturned(){const out=[];if(!ui.who)return out;for(const c in APPROVAB
    Só a parada por manutenção (chamados abertos/encerrados) é descontada. Parada por opção do cliente é registro informativo. */
 const activeEq=()=>arr("equipamentos").filter(e=>e.award!==false).map(e=>e.id);
 const addDays=(iso,n)=>{const d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
-function eqDates(){const c=cfg();if(ui.date<c.entrada)return[ui.date];const out=[];let d=c.entrada;const last=addDays(c.entrada,(c.dias||37)-1);while(d<=ui.date&&d<=last){out.push(d);d=addDays(d,1)}return out;}
+function eqDates(){const c=cfg();const c0=arr("eq_mob").map(x=>x.chegada).filter(Boolean).sort()[0];const ini=c0&&c0<c.entrada?c0:c.entrada;if(ui.date<ini)return[ui.date];const out=[];let d=ini;const last=addDays(c.entrada,(c.dias||37)-1);while(d<=ui.date&&d<=last){out.push(d);d=addDays(d,1)}return out;}
 const callStart=ch=>new Date(ch.data+"T"+(ch.hora||"00:00")+":00");
 const callEnd=ch=>ch.situacao==="Resolvido"&&ch.data_fim?new Date(ch.data_fim+"T"+(ch.hora_fim||"00:00")+":00"):new Date();
-function manutHours(eid,date){const a=new Date(date+"T00:00:00"),b=new Date(addDays(date,1)+"T00:00:00");let t=0;
+function manutHours(eid,date){const[a,b]=mobWin(eid,date);if(b<=a)return 0;let t=0;
   arr("chamados_manut").forEach(ch=>{if(ch.equip_id!==eid)return;const s=Math.max(a,callStart(ch)),e=Math.min(b,callEnd(ch));if(e>s)t+=(e-s)/36e5});return Math.min(24,t);}
 function eqStats(ids,dates){let m=0,c=0;const I=new Set(ids),D=new Set(dates);
   ids.forEach(id=>dates.forEach(d=>{m+=manutHours(id,d)}));
   arr("horas_equip").forEach(h=>{if(I.has(h.equip_id)&&D.has(h.data))c+=+h.h_cliente||0});
-  const base=ids.length*dates.length*24;const val=base-m;return{m,c,days:dates.length,base,val,disp:base?val/base:NaN};}
+  let base=0;ids.forEach(id=>dates.forEach(d=>{base+=mobH(id,d)}));const val=base-m;return{m,c,days:dates.length,base,val,disp:base?val/base:NaN};}
 
 function areaState(a,date){
   const evs=arr("registros").filter(r=>r.area_id===a.id&&r.data===date).sort((x,y)=>(x.turno===y.turno?0:x.turno==="Dia"?-1:1)||String(x.hora).localeCompare(y.hora));
@@ -654,6 +674,8 @@ function vPainel(m){
     {const pv=arr("pts").filter(ptVencida);if(pv.length)m.append(el("div",{class:"notice bad"},el("b",{text:"PT vencida: "}),pv.map(x=>x.numero).join(", ")+" ainda aberta(s) após a validade. ",el("button",{class:"btn sm",text:"Ver",onclick:()=>{ui.tab="servicos";ui.frente="PT / APR";ls.set("tab","servicos");ls.set("frente","PT / APR");render()}})));}
     {const sv=arr("vors").filter(vorSemAceite);if(sv.length&&canTab("vor"))m.append(el("div",{class:"notice bad"},el("b",{text:"VOR fora do padrão: "}),sv.map(x=>x.numero).join(", ")+" com execução antes do aceite do cliente. ",el("button",{class:"btn sm",text:"Ver",onclick:()=>{ui.tab="vor";ls.set("tab","vor");render()}})));}
     if(sol)m.append(el("div",{class:"notice"},el("b",{text:sol+" solicitação(ões) de manobra "}),"aguardando confirmação do Planejamento. ",el("button",{class:"btn sm",text:"Ver",onclick:()=>{ui.tab="manobras";ui.manView="sol";ls.set("tab","manobras");render()}})));}
+  {const L=eqVis().filter(e=>eqMobSt(e)==="mob"&&mobOf(e.id).chegada<=d);const pc=L.filter(e=>!ckDia(e.id,d,ui.turno));const sl=L.filter(e=>!ckOf(e.id,"liberacao").length);
+    if(L.length&&(pc.length||sl.length))m.append(el("div",{class:"notice warn"},el("b",{text:"Equipamentos: "}),[pc.length?pc.length+" de "+L.length+" sem checklist no turno "+ui.turno.toLowerCase():"",sl.length?sl.length+" sem liberação para uso":""].filter(Boolean).join(" · ")+". ",el("button",{class:"btn sm",text:"Ver",onclick:()=>{ui.tab="equip";ui.eqView="ck";ls.set("tab","equip");render()}})));}
   alertasBlock(m);excBlock(m);
   m.append(el("div",{class:"kpis"},
     kpi(pct(eq.disp),"Disponibilidade equip."),kpi(nf.format(eq.val)+" h","Horas contabilizadas"),
@@ -683,29 +705,40 @@ function kpi(v,l,color){return el("div",{class:"kpi"},el("div",{class:"v num",st
 
 /* ===== EQUIPAMENTOS ===== */
 function vEquip(m){
-  m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Equipamentos"}),el("div",{class:"sub",text:"Cada equipamento conta 24 h por dia automaticamente. Só a manutenção acionada desconta horas."})),
-    el("div",{class:"chips"},el("button",{class:"chip","aria-pressed":ui.eqView==="turno",onclick:()=>{ui.eqView="turno";render()},text:"Equipamentos"}),el("button",{class:"chip","aria-pressed":ui.eqView==="dash",onclick:()=>{ui.eqView="dash";render()},text:"Indicadores"}))));
+  m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Equipamentos"}),el("div",{class:"sub",text:"Conta 24 h por dia entre a chegada (mobilização) e a entrega (desmobilização). Só a manutenção acionada desconta horas."})),
+    el("div",{class:"chips"},[["turno","Equipamentos"],["ck","Checklists do dia"],["ctl","Mobilização e controle"],["dash","Indicadores"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":ui.eqView===k,onclick:()=>{ui.eqView=k;render()},text:l})))));
   if(ui.eqView==="dash")return eqDash(m);
+  if(ui.eqView==="ctl")return eqCtlView(m);
+  if(ui.eqView==="ck")return eqCkView(m);
   m.append(el("div",{class:"legend"},el("span",{},el("i",{style:"background:var(--c-uso)"}),"Horas contabilizadas"),el("span",{},el("i",{style:"background:var(--c-man)"}),"Parada por manutenção")));
-  const eqs=arr("equipamentos").filter(e=>e.tipo!=="Roleta Face ID").sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+  const eqs=eqVis();
+  if(canCad())m.append(el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn sm",text:"Novo equipamento",onclick:()=>formEqCad(null)})));
   if(arr("equipamentos").some(e=>e.tipo==="Roleta Face ID"))m.append(el("div",{class:"sub",text:"As roletas do refeitório ficam em Facilities › Refeitório."}));
   [...new Set(eqs.map(e=>e.tipo))].forEach(t=>{const list=eqs.filter(e=>e.tipo===t);
     m.append(el("h3",{style:"font-size:20px;margin-top:4px",text:t+" ("+list.length+")"}));
     m.append(el("div",{class:"grid"},list.map(eqCard)));});
 }
 function eqCard(e){
-  const ch=openCall(e.id);const mh=manutHours(e.id,ui.date);
+  const ch=openCall(e.id);const mh=manutHours(e.id,ui.date);const st=eqMobSt(e);const mb=mobOf(e.id)||{};const av=mobH(e.id,ui.date);
   const cl=arr("horas_equip").filter(x=>x.equip_id===e.id&&x.data===ui.date).reduce((s,x)=>s+(+x.h_cliente||0),0);
-  const c=el("div",{class:"card eqcard"});
-  c.append(el("div",{class:"row"},el("span",{class:"code",text:e.codigo}),e.award===false?el("span",{class:"pill p-mute",text:"fora do award"}):null,el("span",{class:"spacer"}),ch?el("span",{class:"pill p-bad",text:"em manutenção"}):el("span",{class:"pill p-ok",text:"operando"})));
+  const cd=ckDia(e.id,ui.date,ui.turno);const lib=ckOf(e.id,"liberacao")[0];
+  const c=el("div",{class:"card eqcard"+(st==="nao"?" eq-nao":st==="desmob"?" eq-des":"")});
+  c.append(el("div",{class:"row"},el("button",{class:"lnk code",title:"Abrir ficha",text:e.codigo,onclick:()=>fichaEq(e)}),e.award===false?el("span",{class:"pill p-mute",text:"fora do award"}):null,el("span",{class:"spacer"}),
+    st==="nao"?el("span",{class:"pill p-mute",text:"não mobilizado"}):st==="desmob"?el("span",{class:"pill p-info",text:"devolvido "+fmtDate(mb.entrega)}):ch?el("span",{class:"pill p-bad",text:"em manutenção"}):el("span",{class:"pill p-ok",text:"operando"})));
   c.append(el("div",{style:"font-weight:600",text:e.descricao}));
-  c.append(el("div",{class:"sub",text:[e.fornecedor,e.item_ppu?"Item "+e.item_ppu:""].filter(Boolean).join(" · ")}));
-  c.append(hbar(24-mh,mh,24));
-  c.append(el("div",{class:"sub num",text:fmtDate(ui.date)+": "+nf.format(24-mh)+" h contabilizadas"+(mh?" · "+nf.format(mh)+" h em manutenção":"")+(cl?" · "+nf.format(cl)+" h parada do cliente (informativo)":"")}));
+  c.append(el("div",{class:"sub",text:[e.fornecedor,e.item_ppu?"Item "+e.item_ppu:"",mb.chegada?"chegou "+fmtDate(mb.chegada):""].filter(Boolean).join(" · ")}));
+  c.append(hbar(Math.max(0,av-mh),mh,24));
+  c.append(el("div",{class:"sub num",text:fmtDate(ui.date)+": "+nf.format(Math.max(0,av-mh))+" h contabilizadas"+(mh?" · "+nf.format(mh)+" h em manutenção":"")+(cl?" · "+nf.format(cl)+" h parada do cliente (informativo)":"")}));
   if(ch)c.append(el("div",{class:"notice bad"},el("b",{text:"Desde "+fmtDate(ch.data)+" "+ch.hora+". "}),ch.problema));
+  if(st==="mob")c.append(el("div",{class:"row eq-ck"},cd?el("span",{class:"pill "+(cd.nc?"p-bad":"p-ok"),text:"checklist "+ui.turno.toLowerCase()+(cd.nc?" · "+cd.nc+" NC":" ✓")}):el("span",{class:"pill p-warn",text:"checklist "+ui.turno.toLowerCase()+" pendente"}),
+    lib?el("span",{class:"pill "+(lib.resultado==="Liberado"?"p-ok":lib.resultado==="Não liberado"?"p-bad":"p-warn"),text:lib.resultado.toLowerCase()}):el("span",{class:"pill p-warn",text:"sem liberação para uso"})));
+  if(st==="nao"){c.append(el("div",{class:"row"},el("button",{class:"btn sm pri",text:"Mobilizar",onclick:()=>formMob(e,false)}),el("span",{class:"spacer"}),el("button",{class:"btn sm",text:"Ficha",onclick:()=>fichaEq(e)})));return c;}
+  if(st==="desmob"){c.append(el("div",{class:"row"},el("button",{class:"btn sm",text:"Comparativo chegada × saída",onclick:()=>abrirRel({tipo:"comparativo",ids:[e.id]})}),el("span",{class:"spacer"}),el("button",{class:"btn sm",text:"Ficha",onclick:()=>fichaEq(e)})));return c;}
+  c.append(el("div",{class:"row"},cd?el("button",{class:"btn sm",text:"Ver checklist",onclick:()=>verCk(cd)}):el("button",{class:"btn sm pri",text:"Checklist diário",onclick:()=>formCkDia(e)}),
+    lib?null:el("button",{class:"btn sm",text:"Liberação",onclick:()=>formLib(e)}),el("span",{class:"spacer"}),el("button",{class:"btn sm",text:"Ficha",onclick:()=>fichaEq(e)})));
   c.append(el("div",{class:"row"},
     ch?el("button",{class:"btn sm ok",text:"Encerrar manutenção",onclick:()=>closeCall(e,ch)}):el("button",{class:"btn sm bad",text:"Acionar manutenção",onclick:()=>formCall(e)}),
-    el("span",{class:"spacer"}),el("button",{class:"btn sm",text:"Parada do cliente",onclick:()=>formCliente(e)})));
+    el("button",{class:"btn sm",text:"Parada do cliente",onclick:()=>formCliente(e)}),el("span",{class:"spacer"}),el("button",{class:"btn sm",text:"Desmobilizar",onclick:()=>formMob(e,true)})));
   return c;
 }
 function hbar(ok,mn,base){const w=x=>Math.max(0,Math.min(100,(x||0)/base*100))+"%";
@@ -825,7 +858,392 @@ function eqDash(m){
       el("span",{class:"pill "+(ch.situacao==="Resolvido"?"p-ok":"p-bad"),text:ch.situacao}));})):el("div",{class:"empty",text:"Nenhum chamado."})));
 }
 
-/* ===== MANOBRAS ===== */
+/* ===== CONTROLE DE EQUIPAMENTOS (Arthur, 01/12) =====
+   Mobilização/desmobilização com checklist de recebimento e de envio, checklist diário com fotos e lubrificação,
+   liberação para uso após instalação, ficha do equipamento e relatórios no padrão Gávea.
+   eq_mob  (doc = id do equipamento) {equip_id, chegada, hora_chegada, horimetro_chegada, km_chegada, comb_chegada, doc_chegada, transp_chegada, recebido_por,
+            entrega, hora_entrega, horimetro_entrega, km_entrega, comb_entrega, doc_entrega, transp_entrega, enviado_por, receb_id, envio_id}
+   eq_checks {equip_id, tipo: diario|recebimento|envio|liberacao, modelo, data, turno, hora, autor_id, verificador, operador, local,
+            itens:[{sec,t,s,o}], lub:[{t,ok}], lub_prod, lub_obs, horimetro_ini, horimetro_fim, km_ini, km_fim, comb, extintor{}, acessorios[], avarias, fotos:[{id,url,leg}], obs, nc, criado_em} */
+const CK_PEMT=["Verificar a chave de comando liga/desliga","Verificar o funcionamento da buzina","Verificar os sinalizadores luminosos","Verificar a chave de nível da plataforma","Verificar o funcionamento do alarme de ré","Verificar funcionamento da porta de acesso","Verificar chaves de alimentação e habilitação de movimento","Verificar o funcionamento do botão de emergência","O manual do operador está à disposição?","Verificar o estado dos pneus / rodas","Verificar a pressão dos pneus","Verificar o funcionamento do freio","Verificar o funcionamento da embreagem","Controles de movimentação estão funcionais (mecanismo de lança; deslocamento; içamento)?","Verificar o funcionamento do anemômetro","Dispositivos de segurança de peso e curso","Verificar os níveis de lubrificantes, combustível e fluido refrigerante","Verificar o funcionamento do eletroímã","Verificar adesivos de segurança","Verificar as seções do braço elevatório","Verificar cilindros, mangueiras e conexões","Verificar níveis de óleo hidráulico","Funcionamento de descida de emergência e botões de emergência","Verificar controles e painéis (plataforma e solo)","Verificar deck e guarda-corpo","Verificar tampas e carenagens (integridade e trincas)","Verificar limpeza interna / externa"];
+const CK_MOD={
+  pemt:{nome:"Plataforma elevatória (PEMT)",reg:"RG-OPS-017",rev:"Rev.00",tit:"CHECK LIST DIÁRIO DE PEMT",sub:"(Plataforma Elevatória Móvel de Trabalho)",
+    secoes:[["Plataforma elevatória",CK_PEMT]],
+    lub:["Pinos e articulações da lança / jib","Coroa e rolamento de giro","Hastes dos cilindros (limpeza e película)","Pinos do cesto e nivelamento","Eixos, cubos e direção","Engraxadeiras do chassi"],
+    fotos:["Vista geral","Painel de comandos","Cesto / plataforma"],horimetro:true},
+  guindaste:{nome:"Guindaste",reg:"RG-OPS-015",rev:"Rev.03",tit:"CHECK LIST DIÁRIO DE GUINDASTE",
+    secoes:[["Sistema mecânico",["Os comandos estão adequados?","Sistema de freios","Direção / ignição","Embreagem / caixa / diferencial","Manutenção preventiva","Nível de óleo do motor","Nível do óleo do sistema hidráulico","Níveis de lubrificantes, combustível e fluido refrigerante","Vazamentos","Nível de água","Tacógrafo","Chave de roda"]],
+      ["Sistema elétrico",["Luzes do painel","Buzina / limpador / palheta","Luzes e sirene de ré","Luz de freio","Faróis","Luzes de indicação","Luz de placa","Horímetros / KM"]],
+      ["Elementos de segurança",["Retrovisores","Para-brisas","Para-choques","Alarme sonoro de movimentação","Pneus","Steps","Cinto de segurança"]],
+      ["Elementos de guindar",["Indicação de carga máxima está visível?","Nível de patolamento","Sistema de patolamento","Sistema de lança","Trava do gancho do moitão","Gancho / bola","Cabo principal / cabo auxiliar","Dispositivos de segurança de fim de curso","Anemômetro","Sistema de contrapeso"]],
+      ["Carroceria",["Assoalho","Grades","Cabines","Lataria","Bancos"]],
+      ["Limpeza",["Limpeza interna","Limpeza externa"]],
+      ["Documentos",["CRLV / licenças","Manual do guindaste","Certificado do guindaste","Configuração do guindaste compatível com o layout de operação e movimentação","Plano de carga da operação validado, de fácil acesso e com ciência de todos os envolvidos"]]],
+    lub:["Pinos e articulações da lança","Coroa de giro","Cabo de aço principal e auxiliar","Moitão, roldanas e gancho","Patolas e cilindros","Engraxadeiras do chassi / cardã"],
+    fotos:["Vista geral","Cabine / painel","Lança e moitão","Pneus / patolas"],horimetro:true,km:true,extintor:true},
+  empilhadeira:{nome:"Empilhadeira",reg:"Modelo Gávea",rev:"base RG-OPS-015",tit:"CHECK LIST DIÁRIO DE EMPILHADEIRA",
+    secoes:[["Sistema mecânico",["Os comandos estão adequados?","Sistema de freios e freio de estacionamento","Direção","Transmissão / inversor","Manutenção preventiva","Nível de óleo do motor","Nível do óleo hidráulico","Nível de água / arrefecimento","Combustível / carga da bateria","Vazamentos"]],
+      ["Sistema elétrico",["Luzes do painel","Buzina","Faróis","Luz e alarme de ré","Giroflex / sinalizador","Horímetro"]],
+      ["Elementos de elevação",["Indicação de capacidade (placa) está visível?","Garfos (trincas, desgaste, empenamento)","Trava dos garfos","Correntes do mastro","Mastro e roletes","Cilindros de elevação e inclinação","Mangueiras e conexões hidráulicas","Prolongador de garfo (se houver)"]],
+      ["Elementos de segurança",["Cinto de segurança","Protetor de teto / cabine","Retrovisores","Pneus","Steps / alças de acesso","Assento do operador"]],
+      ["Limpeza",["Limpeza interna","Limpeza externa"]],
+      ["Documentos",["Manual da empilhadeira","Certificado / laudo da empilhadeira","Operador habilitado (NR-11)"]]],
+    lub:["Correntes do mastro","Roletes e trilhos do mastro","Pinos de inclinação e articulações","Pinos e trava dos garfos","Eixo direcional e engraxadeiras"],
+    fotos:["Vista geral","Painel / horímetro","Garfos e mastro"],horimetro:true,extintor:true},
+  hidrojato:{nome:"Bomba de hidrojato",reg:"Modelo Gávea",rev:"Rev.00",tit:"CHECK LIST DIÁRIO DE BOMBA DE HIDROJATO",
+    secoes:[["Motor e bomba",["Nível de óleo do motor","Nível de óleo do cárter da bomba","Nível de combustível","Nível do fluido de arrefecimento","Filtro de ar","Correias e acoplamento","Bateria e cabos","Vazamentos de óleo, combustível ou água"]],
+      ["Alta pressão",["Filtros de entrada de água (elementos limpos)","Pressão / vazão de entrada de água","Manômetro funcionando e legível","Válvula de alívio / segurança","Mangueiras de alta pressão (sem cortes, bolhas ou dobras; identificação de pressão)","Conexões e engates com trava anti-chicote (whip check)","Pistola com gatilho de segurança (dead-man) funcionando","Bicos, lanças e ponteiras em bom estado"]],
+      ["Segurança",["Botão de parada de emergência","Painel e alarmes","Área isolada e sinalizada","Extintor próximo","Operador com EPI de hidrojato completo","Kit de contenção para vazamentos"]],
+      ["Limpeza",["Limpeza do equipamento e da área"]]],
+    lub:["Graxa nos rolamentos / mancais","Óleo do cárter da bomba (nível e aspecto)","Vedações e gaxetas (lubrificador, se houver)"],
+    fotos:["Vista geral","Painel / horímetro","Mangueiras e conexões"],horimetro:true},
+  compressor:{nome:"Compressor",reg:"Modelo Gávea",rev:"Rev.00",tit:"CHECK LIST DIÁRIO DE COMPRESSOR",
+    secoes:[["Motor",["Nível de óleo do motor","Nível de combustível","Nível do fluido de arrefecimento","Filtro de ar (indicador de restrição)","Correias","Bateria e cabos","Vazamentos de óleo ou combustível"]],
+      ["Compressor",["Nível de óleo do compressor","Separador ar/óleo e dreno de condensado","Válvula de segurança","Manômetro e painel / alarmes","Mangueiras de ar e engates com trava anti-chicote","Vazamentos de ar","Pressão de trabalho dentro do especificado"]],
+      ["Segurança",["Botão de parada de emergência","Bacia / kit de contenção","Área sinalizada","Extintor próximo","Carenagens e portas fechadas"]],
+      ["Limpeza",["Limpeza do equipamento e da área"]]],
+    lub:["Óleo do compressor (nível e aspecto)","Graxa nos mancais / ventilador","Dobradiças e travas das portas"],
+    fotos:["Vista geral","Painel / horímetro","Saídas de ar e mangueiras"],horimetro:true},
+  gerador:{nome:"Gerador",reg:"Modelo Gávea",rev:"Rev.00",tit:"CHECK LIST DIÁRIO DE GERADOR",
+    secoes:[["Motor",["Nível de óleo do motor","Nível de combustível","Nível do fluido de arrefecimento","Filtro de ar","Correias","Bateria e carregador","Escapamento e ruído","Vazamentos"]],
+      ["Elétrica",["Tensão, frequência e corrente no painel","Disjuntores e proteções","Cabos e terminais de saída (aperto e isolação)","Aterramento conectado","Quadros de distribuição fechados","Alarmes do controlador"]],
+      ["Segurança",["Botão de parada de emergência","Bacia / kit de contenção","Sinalização de risco elétrico","Extintor próximo (classe adequada)","Carenagens e portas fechadas"]],
+      ["Limpeza",["Limpeza do equipamento e da área"]]],
+    lub:["Graxa nos mancais do alternador / ventilador","Dobradiças e travas das portas"],
+    fotos:["Vista geral","Painel do controlador","Saída de cabos / aterramento"],horimetro:true},
+  container:{nome:"Container",reg:"Modelo Gávea",rev:"Rev.00",tit:"CHECK LIST DE CONTAINER",
+    secoes:[["Estrutura",["Painéis laterais, frontal e traseiro (amassados, furos, corrosão)","Teto (amassados, infiltração)","Piso (madeira / chapa, sem furos)","Cantoneiras (corner castings) e olhais de içamento","Placa CSC / identificação","Certificado de içamento (DNV 2.7-1) válido","Pintura e identificação"]],
+      ["Portas e vedação",["Portas abrem e fecham","Borrachas de vedação","Trincos, travas e cadeado"]],
+      ["Instalações",["Instalação elétrica interna e quadro","Iluminação","Tomadas","Ar-condicionado","Aterramento","Mobiliário / prateleiras"]],
+      ["Segurança e limpeza",["Extintor","Sinalização","Limpeza interna","Limpeza externa"]]],
+    lub:["Dobradiças das portas","Trincos e travas"],
+    fotos:["Vista frontal (portas)","Lateral","Interior","Placa CSC / identificação"]},
+  geral:{nome:"Equipamento",reg:"Modelo Gávea",rev:"Rev.00",tit:"CHECK LIST DIÁRIO DE EQUIPAMENTO",
+    secoes:[["Verificações",["Estado geral (avarias, amassados, trincas)","Níveis de óleo, combustível e arrefecimento","Vazamentos","Comandos e painel","Parada de emergência","Dispositivos de segurança","Cabos, mangueiras e conexões","Sinalização e adesivos","Extintor","Manual e certificado disponíveis","Limpeza"]]],
+    lub:["Pontos de lubrificação do fabricante"],fotos:["Vista geral","Painel / identificação"],horimetro:true}};
+const CK_LIB={nome:"Liberação para uso",tit:"CHECK LIST DE LIBERAÇÃO PARA USO APÓS INSTALAÇÃO",
+  secoes:[["Instalação",["Instalado no local definido no layout do canteiro","Nivelado, calçado e estável (patolas, calços ou base)","Distância segura de bordas, valas e circulação de veículos","Bacia de contenção instalada (equipamentos a diesel)","Aterramento conectado e medido (equipamentos elétricos / containers)","Cabos, mangueiras e linhas protegidos e sinalizados"]],
+    ["Teste",["Teste de funcionamento realizado","Parada de emergência testada","Dispositivos de segurança testados","Sem vazamentos após o teste"]],
+    ["Documentação e pessoas",["Certificado / laudo válido no local","Manual do fabricante disponível","ART / plano de içamento (quando aplicável)","Operador habilitado e autorizado","Extintor no local","Área sinalizada"]]],
+  fotos:["Equipamento instalado","Aterramento / contenção","Placa de liberação"]};
+const CK_TIPO={diario:"Checklist diário",recebimento:"Recebimento",envio:"Envio / devolução",liberacao:"Liberação para uso"};
+const NIVEIS=["","Reserva","1/4","1/2","3/4","Cheio","Não se aplica"];
+const ACESS=["Manual do operador","Certificado / laudo","ART","Chave reserva","Extintor","Kit de ferramentas","Cabos / mangueiras extras"];
+function ckModelo(e){if(!e)return"geral";if(e.ck_modelo&&CK_MOD[e.ck_modelo])return e.ck_modelo;const t=(e.tipo||"").toLowerCase();
+  if(/cherry|pta|tesoura|plataforma|pemt|boom/.test(t))return"pemt";if(/guindaste|munck/.test(t))return"guindaste";if(/empilhadeira/.test(t))return"empilhadeira";
+  if(/hidrojato/.test(t))return"hidrojato";if(/compressor/.test(t))return"compressor";if(/gerador/.test(t))return"gerador";if(/container|contêiner|conteiner/.test(t))return"container";return"geral";}
+const eqVis=()=>arr("equipamentos").filter(e=>e.tipo!=="Roleta Face ID"&&e.ativo!==false).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+const mobOf=id=>S.eq_mob.get(id);
+function eqMobSt(e){const m=mobOf(e.id);if(!m||!m.chegada)return"nao";return m.entrega?"desmob":"mob";}
+const ckOf=(eid,tipo)=>arr("eq_checks").filter(c=>c.equip_id===eid&&c.tipo===tipo).sort((a,b)=>String(b.data+(b.hora||"")).localeCompare(a.data+(a.hora||"")));
+const ckDia=(eid,d,t)=>S.eq_checks.get("d_"+d+"_"+t+"_"+eid);
+const canCad=()=>isPlan()||canAdmin();
+/* janela de horas do equipamento no dia: só conta entre chegada e entrega. Sem mobilização registrada não conta hora. */
+function mobWin(eid,date){const a=new Date(date+"T00:00:00"),b=new Date(addDays(date,1)+"T00:00:00");const m=mobOf(eid);
+  if(!m||!m.chegada)return[a,a];
+  const s=new Date(m.chegada+"T"+(m.hora_chegada||"00:00")+":00"),f=m.entrega?new Date(m.entrega+"T"+(m.hora_entrega||"23:59")+":00"):b;
+  return[new Date(Math.max(a,s)),new Date(Math.min(b,f))];}
+const mobH=(eid,d)=>{const[s,f]=mobWin(eid,d);return Math.max(0,Math.min(24,(f-s)/36e5))};
+function horimetros(eid){const L=[];const m=mobOf(eid)||{};const P=(d,h,v,o)=>{if(v!==""&&v!=null&&isFinite(+v))L.push({d,h:h||"",v:+v,o})};
+  if(m.chegada)P(m.chegada,m.hora_chegada,m.horimetro_chegada,"Chegada");
+  arr("eq_checks").filter(c=>c.equip_id===eid&&c.tipo==="diario").forEach(c=>{P(c.data,c.hora,c.horimetro_ini,"Checklist");P(c.data,"23:58",c.horimetro_fim,"Checklist")});
+  arr("diesel_abast").filter(a=>a.equip_id===eid).forEach(a=>P(a.data,a.hora,a.horimetro_equip,"Abastecimento"));
+  if(m.entrega)P(m.entrega,m.hora_entrega||"23:59",m.horimetro_entrega,"Entrega");
+  return L.sort((x,y)=>(x.d+x.h).localeCompare(y.d+y.h));}
+function eqResumo(e,ate){ate=ate||ui.date;const m=mobOf(e.id)||{};const ini=m.chegada||cfg().entrada;const fim=m.entrega&&m.entrega<ate?m.entrega:ate;
+  const ds=[];for(let d=ini;d<=fim&&ds.length<400;d=addDays(d,1))ds.push(d);
+  let cont=0,man=0;ds.forEach(d=>{const b=mobH(e.id,d),mh=manutHours(e.id,d);cont+=b-mh;man+=mh});
+  const cli=arr("horas_equip").filter(h=>h.equip_id===e.id&&h.data<=fim).reduce((s,h)=>s+(+h.h_cliente||0),0);
+  const H=horimetros(e.id).filter(x=>x.d<=fim);const h0=H.length?H[0].v:null,h1=H.length?H[H.length-1].v:null;const trab=h0!=null&&h1!=null?Math.max(0,h1-h0):null;
+  const dz=arr("diesel_abast").filter(a=>a.equip_id===e.id&&a.data<=fim&&a.concluido!=="Não").reduce((s,a)=>s+(+a.litros||0),0);
+  const dDias=ds.filter(d=>d>=(m.chegada||"0")&&mobH(e.id,d)>0);const diarios=new Set(arr("eq_checks").filter(c=>c.equip_id===e.id&&c.tipo==="diario"&&c.data<=fim).map(c=>c.data));
+  const ncs=arr("eq_checks").filter(c=>c.equip_id===e.id&&c.data<=fim&&c.nc>0).length;
+  return{m,dias:m.chegada?Math.max(0,Math.round((new Date((m.entrega||ate)+"T00:00:00")-new Date(m.chegada+"T00:00:00"))/864e5)+1):0,cont,man,cli,trab,h0,h1,dz,lph:trab?dz/trab:null,
+    ocioso:trab!=null?Math.max(0,cont-trab-cli):null,diarios:diarios.size,diasMob:dDias.length,ncs};}
+
+/* ---------- componentes de formulário ---------- */
+function ckItensUI(mod,prev,ref){/* prev: itens já lançados; ref: itens do recebimento (para comparar no envio) */
+  const st={};(prev||[]).forEach(i=>st[i.sec+"|"+i.t]={s:i.s,o:i.o||""});const rf={};(ref||[]).forEach(i=>rf[i.sec+"|"+i.t]=i);
+  const box=el("div",{class:"ckx"});
+  const all=el("div",{class:"row"},el("span",{class:"sub",text:"C = conforme · NC = não conforme · NA = não se aplica"}),el("span",{class:"spacer"}),
+    el("button",{class:"btn sm",type:"button",text:"Marcar pendentes como C",onclick:()=>{mod.secoes.forEach(([s,its])=>its.forEach(t=>{const k=s+"|"+t;if(!st[k]||!st[k].s){st[k]={s:"C",o:(st[k]||{}).o||""}}}));draw()}}));
+  const draw=()=>{box.replaceChildren(...mod.secoes.map(([s,its])=>el("div",{class:"ckx-sec"},el("div",{class:"ckx-h",text:s}),its.map((t,i)=>{const k=s+"|"+t;const v=st[k]=st[k]||{s:"",o:""};const r=rf[k];
+    const ob=el("input",{class:"ckx-o",value:v.o,placeholder:v.s==="NC"?"Descreva a não conformidade (obrigatório)":"Observação","aria-label":"Observação: "+t});ob.addEventListener("input",()=>v.o=ob.value);
+    const bt=["C","NC","NA"].map(x=>el("button",{type:"button",class:"ckx-b "+x.toLowerCase(),"aria-pressed":v.s===x,text:x,onclick:()=>{v.s=v.s===x?"":x;draw()}}));
+    return el("div",{class:"ckx-r"+(v.s==="NC"?" is-nc":"")},el("div",{class:"ckx-t"},el("span",{class:"n",text:(i+1)+"."}),t,r?el("span",{class:"pill "+(r.s==="NC"?"p-bad":r.s==="C"?"p-ok":"p-mute"),style:"margin-left:6px",title:r.o||"",text:"Receb.: "+(r.s||"—")}):null),el("div",{class:"ckx-bs"},bt),v.s==="NC"||v.o?ob:el("button",{type:"button",class:"btn sm ckx-add",text:"+ obs",onclick:()=>{v.o=v.o||" ";draw()}}));})))) ;};
+  draw();
+  return{node:el("div",{},all,box),get:()=>{const out=[];mod.secoes.forEach(([s,its])=>its.forEach(t=>{const v=st[s+"|"+t]||{};out.push({sec:s,t,s:v.s||"",o:(v.o||"").trim()})}));return out},
+    falta:()=>mod.secoes.reduce((n,[s,its])=>n+its.filter(t=>!(st[s+"|"+t]||{}).s).length,0),
+    ncSemObs:()=>Object.values(st).filter(v=>v.s==="NC"&&!(v.o||"").trim()).length};}
+function fotoSlotsUI(slots,prev,ref){/* slots obrigatórios + outras fotos; ref: fotos do recebimento para repetir o ângulo */
+  const P={};(prev||[]).forEach(f=>{if(f.leg&&slots.includes(f.leg)&&!P[f.leg])P[f.leg]=f});const extra=(prev||[]).filter(f=>!f.leg||!slots.includes(f.leg)||P[f.leg]!==f);
+  const R={};(ref||[]).forEach(f=>{if(f.leg&&!R[f.leg])R[f.leg]=f});
+  const ins=slots.map((s,i)=>el("input",{type:"file",accept:"image/*",capture:"environment",id:"fs_"+i,"aria-label":"Foto: "+s}));
+  const outr=el("input",{type:"file",accept:"image/*",multiple:true,id:"fs_x","aria-label":"Outras fotos"});const stx=el("div",{class:"sub"});
+  const tb=f=>{const u=f&&safeUrl(f.url);return u?el("img",{src:u,alt:f.leg||"Foto",onclick:()=>zoom(u)}):null};
+  const node=el("div",{class:"fslots"},slots.map((s,i)=>el("div",{class:"fslot"},el("label",{for:"fs_"+i,text:s}),el("div",{class:"fslot-im"},tb(P[s]),R[s]?el("span",{class:"sub",text:"Na chegada:"}):null,tb(R[s])),ins[i])),
+    el("div",{class:"fslot"},el("label",{for:"fs_x",text:"Outras fotos (avarias, detalhes)"}),el("div",{class:"fslot-im"},extra.map(tb)),outr),stx);
+  return{node,
+    faltam:()=>slots.filter((s,i)=>!P[s]&&!ins[i].files.length),
+    get:async()=>{const out=[];for(let i=0;i<slots.length;i++){if(ins[i].files.length){const r=await uploadPhotos([ins[i].files[0]],stx);if(r[0])out.push(Object.assign(r[0],{leg:slots[i]}));else if(P[slots[i]])out.push(P[slots[i]]);}else if(P[slots[i]])out.push(P[slots[i]]);}
+      const ex=outr.files.length?await uploadPhotos([...outr.files],stx):[];return out.concat(extra,ex.map(f=>Object.assign(f,{leg:"Outras"})));}};}
+function extintorUI(p){p=p||{};const n=el("input",{id:"ex_n",value:p.numero||""}),v=el("input",{id:"ex_v",type:"date",value:p.venc||""}),
+  t=sel("ex_t",["","ABC","PQS","Água","CO2"],p.tipo||""),c=sel("ex_c",["","1 kg","2 kg","4 kg","5 kg","6 kg","12 kg"],p.cap||""),pr=sel("ex_p",["","Normal","Baixa","Alta"],p.pressao||""),su=sel("ex_s",["","Bom","Ruim"],p.suporte||"");
+  return{node:el("div",{},el("h4",{text:"Extintor de incêndio"}),el("div",{class:"frow"},field("Nº do extintor",n),field("Vencimento",v),field("Tipo",t)),el("div",{class:"frow"},field("Capacidade",c),field("Pressão",pr),field("Suporte",su))),
+    get:()=>({numero:n.value.trim(),venc:v.value,tipo:t.value,cap:c.value,pressao:pr.value,suporte:su.value})};}
+const nInput=(id,v,ph)=>el("input",{id,type:"number",step:"0.1",inputmode:"decimal",value:v!=null?v:"",placeholder:ph||""});
+const numOrNull=x=>x.value===""?null:+x.value;
+
+/* ---------- checklist diário ---------- */
+function formCkDia(e,ck){if(!needWho())return;const mk=ck?ck.modelo:ckModelo(e);const mod=CK_MOD[mk]||CK_MOD.geral;const d=ck?ck.data:ui.date,t=ck?ck.turno:ui.turno;
+  if(!ck&&eqMobSt(e)==="desmob"&&mobOf(e.id).entrega<d){toast(e.codigo+" já foi desmobilizado.");return}
+  sheet("Checklist diário · "+e.codigo,(b,close)=>{const last=ckOf(e.id,"diario").find(c=>(c.data+c.turno)<(d+t));
+    const vr=el("input",{id:"cd_v",value:ck?ck.verificador||"":(me()||{}).nome||""}),op=el("input",{id:"cd_o",value:ck?ck.operador||"":"",placeholder:"Quem vai operar no turno"});
+    const lc=el("input",{id:"cd_l",value:ck?ck.local||"":PRJ().local});
+    const hi=nInput("cd_hi",ck?ck.horimetro_ini:(last&&last.horimetro_fim!=null?last.horimetro_fim:""),"Leitura no início"),hf=nInput("cd_hf",ck?ck.horimetro_fim:"","Pode lançar no fim do turno");
+    const ki=nInput("cd_ki",ck?ck.km_ini:""),kf=nInput("cd_kf",ck?ck.km_fim:"");const cb=sel("cd_c",NIVEIS,ck?ck.comb||"":"");
+    const it=ckItensUI(mod,ck?ck.itens:null);const ex=mod.extintor?extintorUI(ck?ck.extintor:(last&&last.extintor)):null;
+    const lst=(ck&&ck.lub)||[];const lub=mod.lub.map((x,i)=>{const c=el("input",{type:"checkbox",id:"lb_"+i});c.checked=!!(lst.find(y=>y.t===x)||{}).ok;return[x,c]});
+    const lp=sel("cd_lp",["","Graxa EP-2","Graxa de lítio","Óleo hidráulico","Óleo de motor","Óleo do compressor","Outro"],ck?ck.lub_prod||"":"");const lo=el("input",{id:"cd_lo",value:ck?ck.lub_obs||"":"",placeholder:"Quantidade, pontos sem lubrificar e motivo"});
+    const fs=fotoSlotsUI(mod.fotos.slice(0,2),ck?ck.fotos:null);const ob=el("textarea",{id:"cd_ob",placeholder:"Comentários gerais"});ob.value=ck?ck.obs||"":"";const er=el("div",{class:"err"});
+    b.append(el("div",{class:"sub",text:e.descricao+" · "+mod.reg+" "+mod.rev+" · "+fmtDate(d)+" · turno "+t.toLowerCase()}),
+      el("div",{class:"notice warn",text:"Se algum item estiver NC que afete a segurança, NÃO OPERE o equipamento: comunique o supervisor e acione a manutenção."}),
+      el("div",{class:"frow"},field("Responsável pela verificação",vr),field("Operador",op)),field("Local / unidade",lc),
+      mod.horimetro!==false?el("div",{class:"frow"},field("Horímetro inicial",hi),field("Horímetro final",hf)):null,mod.km?el("div",{class:"frow"},field("KM inicial",ki),field("KM final",kf)):null,
+      field("Nível de combustível no início",cb),el("h4",{text:"Itens de verificação"}),it.node,ex?ex.node:null,
+      el("h4",{text:"Lubrificação diária"}),el("div",{class:"checks"},lub.map(([x,c])=>el("label",{for:c.id},c,x))),el("div",{class:"frow"},field("Lubrificante usado",lp),field("Observação da lubrificação",lo)),
+      el("h4",{text:"Fotos do equipamento (obrigatórias)"}),fs.node,field("Observações",ob),er,
+      el("div",{class:"row"},ck?el("button",{class:"btn sm bad",text:"Excluir",onclick:async()=>{if(confirm("Excluir este checklist?")&&await remove("eq_checks",ck.id)){close();toast("Checklist excluído.")}}}):null,el("span",{class:"spacer"}),
+        el("button",{class:"btn pri",text:"Salvar checklist",onclick:async ev=>{const btn=ev.currentTarget;
+          if(it.falta()){er.textContent="Faltam "+it.falta()+" item(ns) sem marcação (C, NC ou NA).";return}
+          if(it.ncSemObs()){er.textContent="Descreva cada item NC na observação.";return}
+          if(hi.value===""&&mod.horimetro!==false){er.textContent="Informe o horímetro inicial.";return}
+          if(hf.value!==""&&+hf.value<+hi.value){er.textContent="O horímetro final não pode ser menor que o inicial.";return}
+          if(fs.faltam().length){er.textContent="Tire as fotos: "+fs.faltam().join(", ")+".";return}
+          btn.disabled=true;const fotos=await fs.get();const itens=it.get();const nc=itens.filter(x=>x.s==="NC").length;
+          const rec=Object.assign({},ck||{},{equip_id:e.id,tipo:"diario",modelo:mk,data:d,turno:t,hora:ck?ck.hora:nowHM(),verificador:vr.value.trim(),operador:op.value.trim(),local:lc.value.trim(),
+            horimetro_ini:numOrNull(hi),horimetro_fim:numOrNull(hf),km_ini:numOrNull(ki),km_fim:numOrNull(kf),comb:cb.value,itens,nc,extintor:ex?ex.get():null,
+            lub:lub.map(([x,c])=>({t:x,ok:c.checked})),lub_prod:lp.value,lub_obs:lo.value.trim(),fotos,obs:ob.value.trim(),autor_id:ck?ck.autor_id:ui.who,criado_em:ck?ck.criado_em:new Date().toISOString(),editado_em:ck?new Date().toISOString():null},{id:null});
+          if(await save("eq_checks","d_"+d+"_"+t+"_"+e.id,rec)){close();if(nc&&!openCall(e.id)){sheet("Itens não conformes · "+e.codigo,(b2,c2)=>{b2.append(el("div",{class:"notice bad",text:nc+" item(ns) NC registrado(s): "+itens.filter(x=>x.s==="NC").map(x=>x.t+(x.o?" ("+x.o+")":"")).join("; ")+"."}),
+            el("div",{class:"sub",text:"Se o equipamento não pode operar, acione a manutenção agora: as horas param de contar até o retorno."}),
+            el("div",{class:"row"},el("button",{class:"btn",text:"Só registrar",onclick:c2}),el("span",{class:"spacer"}),el("button",{class:"btn bad",text:"Acionar manutenção",onclick:()=>{c2();formCall(e)}})))})}else toast("Checklist salvo.")}else btn.disabled=false;}})));});}
+
+/* ---------- mobilizar (recebimento) e desmobilizar (envio) ---------- */
+function formMob(e,envio){if(!needWho())return;const mk=ckModelo(e);const mod=CK_MOD[mk];const m=mobOf(e.id)||{};const rec=ckOf(e.id,"recebimento")[0];const ck=envio?ckOf(e.id,"envio")[0]:rec;
+  const slots=mod.fotos.concat(["Placa de identificação / nº de série"],mod.horimetro!==false?["Horímetro"]:[]);
+  sheet((envio?"Desmobilizar · ":"Mobilizar · ")+e.codigo,(b,close)=>{
+    const dt=el("input",{id:"mb_d",type:"date",value:(envio?m.entrega:m.chegada)||todayISO()}),hr=el("input",{id:"mb_h",type:"time",value:(envio?m.hora_entrega:m.hora_chegada)||nowHM()});
+    const ho=nInput("mb_ho",envio?m.horimetro_entrega:m.horimetro_chegada),km=nInput("mb_km",envio?m.km_entrega:m.km_chegada);const cb=sel("mb_c",NIVEIS,(envio?m.comb_entrega:m.comb_chegada)||"");
+    const dc=el("input",{id:"mb_dc",value:(envio?m.doc_entrega:m.doc_chegada)||"",placeholder:"Nota fiscal, romaneio ou nº da OS de transporte"}),tr=el("input",{id:"mb_tr",value:(envio?m.transp_entrega:m.transp_chegada)||"",placeholder:"Transportadora / placa da carreta"});
+    const rp=el("input",{id:"mb_rp",value:(envio?m.enviado_por:m.recebido_por)||(me()||{}).nome||""}),fr=el("input",{id:"mb_fr",value:ck&&ck.rep_fornecedor||"",placeholder:"Nome de quem acompanhou pela locadora"});
+    const ac=ACESS.map((x,i)=>{const c=el("input",{type:"checkbox",id:"mb_a"+i});c.checked=!!(ck&&(ck.acessorios||[]).includes(x));return[x,c]});
+    const it=ckItensUI(mod,ck?ck.itens:null,envio&&rec?rec.itens:null);const fs=fotoSlotsUI(slots,ck?ck.fotos:null,envio&&rec?rec.fotos:null);
+    const av=el("textarea",{id:"mb_av",placeholder:envio?"Avarias e pendências na devolução (compare com o recebimento)":"Avarias, amassados, peças faltando, sujeira — tudo que já veio assim"});av.value=ck?ck.avarias||"":"";
+    const er=el("div",{class:"err"});
+    b.append(el("div",{class:"sub",text:e.descricao+(e.fornecedor?" · "+e.fornecedor:"")}),
+      el("div",{class:"notice",text:envio?"Registre o estado de devolução com as mesmas fotos e itens do recebimento. O comparativo mostra o que mudou e protege contra cobrança de manutenção no fim do projeto.":"Registre como o equipamento chegou. Tudo que estiver com avaria agora precisa estar aqui, com foto, para não ser cobrado na devolução."}),
+      envio&&rec?el("div",{class:"notice ok",text:"Recebido em "+fmtDate(m.chegada)+" "+(m.hora_chegada||"")+(m.horimetro_chegada!=null?" · horímetro "+nf.format(m.horimetro_chegada):"")+(rec.avarias?" · avarias na chegada: "+rec.avarias:"")}):null,
+      el("div",{class:"frow"},field(envio?"Data de entrega":"Data de chegada",dt),field("Hora",hr)),
+      el("div",{class:"frow"},mod.horimetro!==false?field("Horímetro",ho):null,mod.km?field("KM",km):null,field("Combustível",cb)),
+      el("div",{class:"frow"},field("Documento",dc),field("Transporte",tr)),el("div",{class:"frow"},field(envio?"Enviado por (Gávea)":"Recebido por (Gávea)",rp),field("Representante da locadora",fr)),
+      el("h4",{text:"Acessórios e documentos "+(envio?"devolvidos":"recebidos")}),el("div",{class:"checks"},ac.map(([x,c])=>el("label",{for:c.id},c,x))),
+      el("h4",{text:"Estado do equipamento"}),it.node,el("h4",{text:"Fotos (mesmos ângulos na chegada e na saída)"}),fs.node,field("Avarias / observações",av),er,
+      el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:envio?"btn bad":"btn pri",text:envio?"Desmobilizar equipamento":"Mobilizar equipamento",onclick:async ev=>{const btn=ev.currentTarget;
+        if(!dt.value){er.textContent="Informe a data.";return}
+        if(envio&&m.chegada&&(dt.value+hr.value)<(m.chegada+(m.hora_chegada||""))){er.textContent="A entrega não pode ser antes da chegada.";return}
+        if(it.falta()){er.textContent="Faltam "+it.falta()+" item(ns) sem marcação.";return}
+        if(it.ncSemObs()){er.textContent="Descreva cada item NC.";return}
+        if(fs.faltam().length){er.textContent="Tire as fotos: "+fs.faltam().join(", ")+".";return}
+        if(envio&&openCall(e.id)&&!confirm(e.codigo+" está com chamado de manutenção aberto. Desmobilizar mesmo assim?"))return;
+        btn.disabled=true;const fotos=await fs.get();const itens=it.get();const id=(envio?"e_":"r_")+e.id;
+        const c={equip_id:e.id,tipo:envio?"envio":"recebimento",modelo:mk,data:dt.value,hora:hr.value,verificador:rp.value.trim(),rep_fornecedor:fr.value.trim(),itens,nc:itens.filter(x=>x.s==="NC").length,
+          acessorios:ac.filter(([x,c])=>c.checked).map(([x])=>x),avarias:av.value.trim(),fotos,horimetro_ini:numOrNull(ho),km_ini:numOrNull(km),comb:cb.value,local:PRJ().local,autor_id:ui.who,criado_em:ck&&ck.criado_em||new Date().toISOString()};
+        const mm=Object.assign({},m,{equip_id:e.id},envio?{entrega:dt.value,hora_entrega:hr.value,horimetro_entrega:numOrNull(ho),km_entrega:numOrNull(km),comb_entrega:cb.value,doc_entrega:dc.value.trim(),transp_entrega:tr.value.trim(),enviado_por:rp.value.trim(),envio_id:id}
+          :{chegada:dt.value,hora_chegada:hr.value,horimetro_chegada:numOrNull(ho),km_chegada:numOrNull(km),comb_chegada:cb.value,doc_chegada:dc.value.trim(),transp_chegada:tr.value.trim(),recebido_por:rp.value.trim(),receb_id:id},{atualizado_por:ui.who,atualizado_em:new Date().toISOString(),id:null});
+        if(await save("eq_checks",id,c)&&await save("eq_mob",e.id,mm)){close();toast(envio?e.codigo+" desmobilizado em "+fmtDate(dt.value)+".":e.codigo+" mobilizado em "+fmtDate(dt.value)+".");
+          if(!envio)setTimeout(()=>{if(confirm("Equipamento recebido. Fazer agora o checklist de liberação para uso (após instalação)?"))formLib(e)},300);}else btn.disabled=false;}})));});}
+function desfazMob(e,envio){if(!canCad())return;const m=mobOf(e.id);if(!m)return;
+  if(!confirm(envio?"Desfazer a desmobilização de "+e.codigo+"? O equipamento volta a contar horas.":"Desfazer a mobilização de "+e.codigo+"? Os checklists continuam guardados."))return;
+  const x=Object.assign({},m,{id:null});if(envio){["entrega","hora_entrega","horimetro_entrega","km_entrega","comb_entrega","doc_entrega","transp_entrega","enviado_por","envio_id"].forEach(k=>delete x[k]);save("eq_mob",e.id,x).then(ok=>ok&&toast("Desmobilização desfeita."))}
+  else remove("eq_mob",e.id).then(ok=>ok&&toast("Mobilização desfeita."));}
+function formLib(e){if(!needWho())return;const ck=ckOf(e.id,"liberacao")[0];
+  sheet("Liberação para uso · "+e.codigo,(b,close)=>{const it=ckItensUI(CK_LIB,ck?ck.itens:null);const fs=fotoSlotsUI(CK_LIB.fotos,ck?ck.fotos:null);
+    const dt=el("input",{id:"lb_d",type:"date",value:ck?ck.data:todayISO()}),hr=el("input",{id:"lb_h",type:"time",value:ck?ck.hora:nowHM()});
+    const lc=el("input",{id:"lb_l",value:ck?ck.local||"":"",placeholder:"Ex.: dique, lado BE, junto ao portaló"}),lp=el("input",{id:"lb_p",value:ck?ck.verificador||"":(me()||{}).nome||""}),hs=el("input",{id:"lb_hs",value:ck?ck.hse||"":"",placeholder:"Técnico de segurança que acompanhou"});
+    const rs=sel("lb_r",["Liberado","Liberado com restrição","Não liberado"],ck?ck.resultado:"Liberado");const ob=el("textarea",{id:"lb_o",placeholder:"Restrições, pendências"});ob.value=ck?ck.obs||"":"";const er=el("div",{class:"err"});
+    b.append(el("div",{class:"sub",text:e.descricao+" · depois da instalação no canteiro, antes do primeiro uso"}),el("div",{class:"frow"},field("Data",dt),field("Hora",hr)),field("Local de instalação",lc),
+      el("div",{class:"frow"},field("Liberado por",lp),field("HSE",hs)),it.node,el("h4",{text:"Fotos"}),fs.node,field("Resultado",rs),field("Observações",ob),er,
+      el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar liberação",onclick:async ev=>{const btn=ev.currentTarget;
+        if(it.falta()){er.textContent="Faltam "+it.falta()+" item(ns) sem marcação.";return}if(it.ncSemObs()){er.textContent="Descreva cada item NC.";return}
+        if(fs.faltam().length){er.textContent="Tire as fotos: "+fs.faltam().join(", ")+".";return}
+        if(rs.value==="Liberado"&&it.get().some(x=>x.s==="NC")){er.textContent="Com item NC, o resultado deve ser 'com restrição' ou 'não liberado'.";return}
+        btn.disabled=true;const fotos=await fs.get();const itens=it.get();
+        if(await save("eq_checks","l_"+e.id,{equip_id:e.id,tipo:"liberacao",modelo:"liberacao",data:dt.value,hora:hr.value,local:lc.value.trim(),verificador:lp.value.trim(),hse:hs.value.trim(),resultado:rs.value,itens,nc:itens.filter(x=>x.s==="NC").length,fotos,obs:ob.value.trim(),autor_id:ui.who,criado_em:ck&&ck.criado_em||new Date().toISOString()})){close();toast("Liberação registrada: "+rs.value.toLowerCase()+".")}else btn.disabled=false;}})));});}
+
+/* ---------- ver checklist ---------- */
+function verCk(c){const e=S.equipamentos.get(c.equip_id)||{};
+  sheet(CK_TIPO[c.tipo]+" · "+(e.codigo||""),(b,close)=>{const secs=[...new Set((c.itens||[]).map(i=>i.sec))];
+    b.append(el("div",{class:"sub",text:fmtDate(c.data)+" "+(c.hora||"")+(c.turno?" · turno "+c.turno.toLowerCase():"")+" · "+(c.verificador||nameOf(c.autor_id))+(c.operador?" · operador "+c.operador:"")}),
+      c.horimetro_ini!=null||c.horimetro_fim!=null?el("div",{class:"sub",text:"Horímetro "+(c.horimetro_ini!=null?nf.format(c.horimetro_ini):"—")+(c.tipo==="diario"?" → "+(c.horimetro_fim!=null?nf.format(c.horimetro_fim):"—"):"")+(c.comb?" · combustível "+c.comb:"")}):null,
+      c.resultado?el("span",{class:"pill "+(c.resultado==="Liberado"?"p-ok":c.resultado==="Não liberado"?"p-bad":"p-warn"),text:c.resultado}):null,
+      c.nc?el("div",{class:"notice bad",text:c.nc+" item(ns) não conforme(s)."}):null,
+      el("div",{class:"tbl wrap"},el("table",{},el("tbody",{},secs.map(s=>[el("tr",{},el("th",{colspan:"3",text:s}))].concat((c.itens||[]).filter(i=>i.sec===s).map(i=>el("tr",{},el("td",{text:i.t}),el("td",{},el("span",{class:"pill "+(i.s==="NC"?"p-bad":i.s==="C"?"p-ok":"p-mute"),text:i.s||"—"})),el("td",{text:i.o||""}))))).flat()))),
+      c.lub&&c.lub.length?el("div",{class:"sub",text:"Lubrificação: "+c.lub.filter(l=>l.ok).length+" de "+c.lub.length+" pontos"+(c.lub_prod?" · "+c.lub_prod:"")+(c.lub_obs?" · "+c.lub_obs:"")}):null,
+      c.acessorios&&c.acessorios.length?el("div",{class:"sub",text:"Acessórios: "+c.acessorios.join(", ")}):null,c.avarias?el("div",{class:"notice warn",text:"Avarias: "+c.avarias}):null,c.obs?el("div",{class:"sub",text:c.obs}):null,
+      thumbs(c.fotos),el("div",{class:"row"},el("span",{class:"spacer"}),c.tipo==="diario"?el("button",{class:"btn",text:"Corrigir",onclick:()=>{close();formCkDia(e,c)}}):c.tipo==="liberacao"?el("button",{class:"btn",text:"Corrigir",onclick:()=>{close();formLib(e)}}):el("button",{class:"btn",text:"Corrigir",onclick:()=>{close();formMob(e,c.tipo==="envio")}}),
+        el("button",{class:"btn pri",text:"Imprimir",onclick:()=>abrirRel({tipo:c.tipo==="diario"?"diarios":c.tipo,ids:[e.id],ini:c.data,fim:c.data,soCk:c.id})})));});}
+
+/* ---------- cadastro ---------- */
+function formEqCad(e){if(!canCad()){toast("Só o Planejamento e a coordenação cadastram equipamentos.");return}
+  sheet(e?"Editar equipamento · "+e.codigo:"Novo equipamento",(b,close)=>{const TS=[...new Set(arr("equipamentos").map(x=>x.tipo).concat(["Cherry picker","PTA Big Boom","Plataforma tesoura","Guindaste","Empilhadeira","Bomba de hidrojato","Compressor","Gerador","Container","Container ferramentaria","Container escritório"]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt"));
+    const co=el("input",{id:"ec_c",value:e?e.codigo:"",placeholder:"Ex.: CP-09"}),de=el("input",{id:"ec_d",value:e?e.descricao:"",placeholder:"Ex.: Cherry picker 25 m nº 9"});
+    const tp=el("input",{id:"ec_t",value:e?e.tipo:"",list:"ec_tl"}),dl=el("datalist",{id:"ec_tl"},TS.map(t=>el("option",{value:t})));
+    const fo=el("input",{id:"ec_f",value:e?e.fornecedor||"":""}),ma=el("input",{id:"ec_ma",value:e?e.marca||"":""}),mo=el("input",{id:"ec_mo",value:e?e.modelo||"":""}),tg=el("input",{id:"ec_tg",value:e?e.tag||"":"",placeholder:"Placa / prefixo / tag / nº série"});
+    const ce=el("input",{id:"ec_ce",value:e?e.certificado||"":""}),cv=el("input",{id:"ec_cv",type:"date",value:e?e.cert_venc||"":""}),pp=el("input",{id:"ec_pp",value:e?e.item_ppu||"":""});
+    const aw=sel("ec_aw",[["1","No award (cobra 24 h/dia)"],["0","Fora do award"]],e&&e.award===false?"0":"1");const mk=sel("ec_mk",[["","Automático pelo tipo"]].concat(Object.keys(CK_MOD).map(k=>[k,CK_MOD[k].nome])),e?e.ck_modelo||"":"");
+    const od=el("input",{id:"ec_o",type:"number",value:e?e.ordem||"":(Math.max(0,...arr("equipamentos").map(x=>+x.ordem||0))+1)});const er=el("div",{class:"err"});
+    b.append(el("div",{class:"frow"},field("Código",co),field("Tipo",tp)),dl,field("Descrição",de),el("div",{class:"frow"},field("Fornecedor / locadora",fo),field("Item da PPU",pp)),
+      el("div",{class:"frow"},field("Marca",ma),field("Modelo",mo),field("Tag / placa / série",tg)),el("div",{class:"frow"},field("Nº do certificado",ce),field("Validade do certificado",cv)),
+      el("div",{class:"frow"},field("Cobrança",aw),field("Modelo de checklist",mk),field("Ordem",od)),er,
+      el("div",{class:"row"},e?el("button",{class:"btn sm bad",text:"Desativar",onclick:async()=>{if(confirm("Desativar "+e.codigo+"? Ele some das listas, mas o histórico fica guardado.")&&await patch("equipamentos",e.id,{ativo:false})){close();toast("Equipamento desativado.")}}}):null,el("span",{class:"spacer"}),
+        el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{if(!co.value.trim()||!tp.value.trim()||!de.value.trim()){er.textContent="Preencha código, tipo e descrição.";return}
+          if(arr("equipamentos").some(x=>x.codigo.toLowerCase()===co.value.trim().toLowerCase()&&(!e||x.id!==e.id))){er.textContent="Já existe um equipamento com esse código.";return}
+          const d=Object.assign({},e||{},{codigo:co.value.trim(),descricao:de.value.trim(),tipo:tp.value.trim(),fornecedor:fo.value.trim(),marca:ma.value.trim(),modelo:mo.value.trim(),tag:tg.value.trim(),certificado:ce.value.trim(),cert_venc:cv.value,item_ppu:pp.value.trim(),award:aw.value==="1",ck_modelo:mk.value,ordem:+od.value||0,id:null});
+          if(await save("equipamentos",e?e.id:uid("eq"),d)){close();toast("Equipamento salvo.")}}})));});}
+
+/* ---------- ficha ---------- */
+function fichaEq(e){const r=eqResumo(e);const st=eqMobSt(e);
+  sheet(e.codigo+" · ficha do equipamento",(b,close)=>{const L=arr("eq_checks").filter(c=>c.equip_id===e.id).sort((a,b)=>String(b.data+(b.hora||"")).localeCompare(a.data+(a.hora||"")));
+    const calls=arr("chamados_manut").filter(c=>c.equip_id===e.id).sort((a,b)=>String(b.data).localeCompare(a.data));
+    const dz=arr("diesel_abast").filter(a=>a.equip_id===e.id).sort((a,b)=>String(b.data).localeCompare(a.data));
+    b.append(el("div",{class:"sub",text:[e.descricao,e.fornecedor,e.marca,e.modelo,e.tag,e.certificado?"cert. "+e.certificado+(e.cert_venc?" (vence "+fmtDate(e.cert_venc)+")":""):""].filter(Boolean).join(" · ")}),
+      e.cert_venc&&e.cert_venc<=addDays(ui.date,15)?el("div",{class:"notice "+(e.cert_venc<ui.date?"bad":"warn"),text:"Certificado "+(e.cert_venc<ui.date?"vencido":"vence")+" em "+fmtDate(e.cert_venc)+"."}):null,
+      el("div",{class:"kpis"},kpi(r.m.chegada?fmtDate(r.m.chegada):"—","Chegada"),kpi(r.m.entrega?fmtDate(r.m.entrega):st==="mob"?"no projeto":"—","Entrega"),kpi(r.dias||"—","Dias mobilizado"),
+        kpi(nf.format(r.cont),"Horas contabilizadas"),kpi(r.trab!=null?nf.format(r.trab):"—","Horas trabalhadas (horímetro)"),kpi(nf.format(r.dz)+" L","Diesel consumido"),
+        kpi(r.lph?nf.format(r.lph):"—","Litros por hora"),kpi(nf.format(r.man),"Horas em manutenção","var(--c-man)"),kpi(nf.format(r.cli),"Parada do cliente","var(--c-cli)"),
+        kpi(r.ocioso!=null?nf.format(r.ocioso):"—","Horas sem uso"),kpi(r.diarios+"/"+(r.diasMob||"—"),"Checklists diários"),kpi(r.ncs,"Checklists com NC",r.ncs?"var(--bad)":null)),
+      el("div",{class:"sub",text:"Horas contabilizadas = período mobilizado − manutenção. Horas sem uso = contabilizadas − trabalhadas − parada do cliente. Horímetro vem da chegada, dos checklists diários, dos abastecimentos e da entrega."}),
+      el("div",{class:"row"},canCad()?el("button",{class:"btn sm",text:"Editar cadastro",onclick:()=>{close();formEqCad(e)}}):null,
+        st!=="nao"?el("button",{class:"btn sm",text:"Relatório de recebimento",onclick:()=>abrirRel({tipo:"recebimento",ids:[e.id]})}):null,
+        st==="desmob"?el("button",{class:"btn sm",text:"Comparativo chegada × saída",onclick:()=>abrirRel({tipo:"comparativo",ids:[e.id]})}):null,
+        canCad()&&st==="mob"?el("button",{class:"btn sm",text:"Desfazer mobilização",onclick:()=>{close();desfazMob(e,false)}}):null,canCad()&&st==="desmob"?el("button",{class:"btn sm",text:"Desfazer desmobilização",onclick:()=>{close();desfazMob(e,true)}}):null),
+      el("h4",{text:"Checklists ("+L.length+")"}),L.length?el("div",{class:"list"},L.slice(0,60).map(c=>el("div",{class:"li",style:"cursor:pointer",onclick:()=>{close();verCk(c)}},el("div",{class:"main"},el("div",{class:"t",text:CK_TIPO[c.tipo]+" · "+fmtDate(c.data)+(c.turno?" "+c.turno.toLowerCase():"")}),el("div",{class:"s",text:(c.verificador||nameOf(c.autor_id))+(c.horimetro_ini!=null?" · horímetro "+nf.format(c.horimetro_ini):"")+" · "+(c.fotos||[]).length+" foto(s)"})),
+        el("span",{class:"pill "+(c.nc?"p-bad":"p-ok"),text:c.nc?c.nc+" NC":"OK"})))):el("div",{class:"empty",text:"Nenhum checklist ainda."}),
+      el("h4",{text:"Manutenção ("+calls.length+")"}),calls.length?el("div",{class:"list"},calls.map(c=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:c.problema}),el("div",{class:"s",text:fmtDate(c.data)+" "+c.hora+(c.situacao==="Resolvido"?" → "+fmtDate(c.data_fim)+" "+c.hora_fim+" · "+nf.format((callEnd(c)-callStart(c))/36e5)+" h":" · em aberto")})),el("span",{class:"pill "+(c.situacao==="Resolvido"?"p-ok":"p-bad"),text:c.situacao})))):el("div",{class:"empty",text:"Sem chamados."}),
+      el("h4",{text:"Abastecimentos ("+dz.length+")"}),dz.length?el("div",{class:"list"},dz.slice(0,30).map(a=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:nf.format(+a.litros||0)+" L"}),el("div",{class:"s",text:fmtDate(a.data)+" "+(a.hora||"")+(a.horimetro_equip!=null&&a.horimetro_equip!==""?" · horímetro "+a.horimetro_equip:"")}))))):el("div",{class:"empty",text:"Os abastecimentos lançados em Facilities › Diesel aparecem aqui."}));});}
+
+/* ---------- telas ---------- */
+function eqCtlView(m){const eqs=eqVis();const R=eqs.map(e=>[e,eqResumo(e),eqMobSt(e)]);const mob=R.filter(x=>x[2]==="mob"),des=R.filter(x=>x[2]==="desmob"),nao=R.filter(x=>x[2]==="nao");
+  m.append(el("div",{class:"kpis"},kpi(mob.length,"Mobilizados"),kpi(nao.length,"Aguardando chegada"),kpi(des.length,"Devolvidos"),kpi(nf.format(R.reduce((s,x)=>s+x[1].dz,0))+" L","Diesel no período"),kpi(nf.format(R.reduce((s,x)=>s+x[1].man,0))+" h","Horas de manutenção","var(--c-man)"),
+    kpi(mob.filter(x=>!ckOf(x[0].id,"liberacao").length).length,"Sem liberação para uso",mob.some(x=>!ckOf(x[0].id,"liberacao").length)?"var(--warn)":null)));
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Gerar relatório",onclick:formRel}),canCad()?el("button",{class:"btn",text:"Novo equipamento",onclick:()=>formEqCad(null)}):null,el("span",{class:"spacer"}),el("span",{class:"sub",text:"Toque no código para abrir a ficha."})));
+  const tb=el("table",{},el("thead",{},el("tr",{},["Código","Tipo","Fornecedor","Situação","Chegada","Entrega","Dias","Horímetro","H trab.","Diesel L","Manut. h","Cliente h","Diários","NC","Receb.","Liber.","Envio"].map((h,i)=>el("th",{class:i>5&&i<14?"r":null,text:h})))));
+  const pil=(ok,t)=>el("span",{class:"pill "+(ok?"p-ok":"p-mute"),text:ok?"✓":t||"—"});
+  tb.append(el("tbody",{},R.map(([e,r,st])=>el("tr",{},el("td",{},el("button",{class:"lnk mono",text:e.codigo,onclick:()=>fichaEq(e)})),el("td",{text:e.tipo}),el("td",{text:e.fornecedor||""}),
+    el("td",{},el("span",{class:"pill "+(st==="mob"?"p-ok":st==="desmob"?"p-info":"p-mute"),text:st==="mob"?"Mobilizado":st==="desmob"?"Devolvido":"Não chegou"})),
+    el("td",{text:r.m.chegada?fmtDate(r.m.chegada):""}),el("td",{text:r.m.entrega?fmtDate(r.m.entrega):""}),el("td",{class:"r num",text:r.dias||""}),
+    el("td",{class:"r num",text:r.h0!=null?nf.format(r.h0)+" → "+nf.format(r.h1):""}),el("td",{class:"r num",text:r.trab!=null?nf.format(r.trab):""}),el("td",{class:"r num",text:r.dz?nf.format(r.dz):""}),
+    el("td",{class:"r num",text:r.man?nf.format(r.man):""}),el("td",{class:"r num",text:r.cli?nf.format(r.cli):""}),el("td",{class:"r num",text:st==="nao"?"":r.diarios+"/"+r.diasMob}),el("td",{class:"r num",style:r.ncs?"color:var(--bad);font-weight:600":null,text:r.ncs||""}),
+    el("td",{},pil(ckOf(e.id,"recebimento").length)),el("td",{},pil(ckOf(e.id,"liberacao").length)),el("td",{},pil(ckOf(e.id,"envio").length))))));
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Controle por equipamento"}),el("div",{class:"tbl"},tb),
+    el("div",{class:"sub",text:"Horímetro: primeira e última leitura (chegada, checklists, abastecimentos, entrega). Diesel vem de Facilities › Diesel. Manutenção vem dos chamados. Diários: checklists feitos / dias mobilizado."})));}
+function eqCkView(m){const d=ui.date,t=ui.turno;const L=eqVis().filter(e=>{const s=eqMobSt(e);return s==="mob"||(s==="desmob"&&mobOf(e.id).entrega>=d)}).filter(e=>mobOf(e.id).chegada<=d);
+  const feitos=L.filter(e=>ckDia(e.id,d,t)),nc=feitos.filter(e=>ckDia(e.id,d,t).nc),lub=feitos.filter(e=>{const c=ckDia(e.id,d,t);return c.lub&&c.lub.length&&c.lub.every(x=>x.ok)});
+  m.append(el("div",{class:"kpis"},kpi(feitos.length+"/"+L.length,"Checklists do turno"),kpi(L.length-feitos.length,"Pendentes",L.length>feitos.length?"var(--warn)":null),kpi(nc.length,"Com NC",nc.length?"var(--bad)":null),kpi(lub.length+"/"+feitos.length,"Lubrificação completa")));
+  if(!L.length){m.append(el("div",{class:"card empty",text:"Nenhum equipamento mobilizado em "+fmtDate(d)+". Use o botão Mobilizar no card de cada equipamento quando ele chegar."}));return}
+  [...new Set(L.map(e=>e.tipo))].forEach(tp=>{const ls=L.filter(e=>e.tipo===tp);m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:tp+" · "+ls.filter(e=>ckDia(e.id,d,t)).length+"/"+ls.length}),
+    el("div",{class:"list"},ls.map(e=>{const c=ckDia(e.id,d,t);return el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:e.codigo+" · "+e.descricao}),
+      el("div",{class:"s",text:c?"Feito às "+c.hora+" por "+(c.verificador||nameOf(c.autor_id))+(c.horimetro_ini!=null?" · horímetro "+nf.format(c.horimetro_ini):"")+" · lubrificação "+(c.lub||[]).filter(x=>x.ok).length+"/"+(c.lub||[]).length:"Pendente no turno "+t.toLowerCase()})),
+      c?el("span",{class:"pill "+(c.nc?"p-bad":"p-ok"),text:c.nc?c.nc+" NC":"OK"}):null,c?el("button",{class:"btn sm",text:"Ver",onclick:()=>verCk(c)}):el("button",{class:"btn sm pri",text:"Fazer",onclick:()=>formCkDia(e)}))}))))});}
+
+/* ---------- relatórios (padrão Gávea) ---------- */
+function formRel(){sheet("Gerar relatório de equipamentos",(b,close)=>{const eqs=eqVis();const TS=[...new Set(eqs.map(e=>e.tipo))];
+  const tp=sel("rl_t",[["recebimento","Relatório de recebimento (mobilização)"],["envio","Relatório de devolução (desmobilização)"],["comparativo","Comparativo recebimento × devolução"],["liberacao","Liberação para uso"],["diarios","Checklists diários do período"],["controle","Controle de horas, diesel e manutenção"]],"recebimento");
+  const ft=sel("rl_f",[["","Todos os tipos"]].concat(TS.map(t=>[t,t])),"");const ini=el("input",{id:"rl_i",type:"date",value:mobDate()}),fim=el("input",{id:"rl_e",type:"date",value:ui.date});
+  const au=el("input",{id:"rl_a",value:(me()||{}).nome||""}),as=el("input",{id:"rl_s",value:"",placeholder:"Automático"});const box=el("div",{class:"checks"});const sub=el("div",{class:"sub"});
+  const draw=()=>{const k=tp.value;const ok=e=>(!ft.value||e.tipo===ft.value)&&(k==="recebimento"?ckOf(e.id,"recebimento").length:k==="envio"?ckOf(e.id,"envio").length:k==="comparativo"?ckOf(e.id,"recebimento").length&&ckOf(e.id,"envio").length:k==="liberacao"?ckOf(e.id,"liberacao").length:k==="diarios"?arr("eq_checks").some(c=>c.equip_id===e.id&&c.tipo==="diario"&&c.data>=ini.value&&c.data<=fim.value):true);
+    const L=eqs.filter(ok);sub.textContent=L.length?L.length+" equipamento(s) com dados para este relatório.":"Nenhum equipamento tem dados para este relatório ainda.";
+    box.replaceChildren(...L.map(e=>{const c=el("input",{type:"checkbox",id:"rl_"+e.id,value:e.id});c.checked=true;return el("label",{for:c.id},c,e.codigo+" · "+e.descricao)}));};
+  [tp,ft,ini,fim].forEach(x=>x.addEventListener("change",draw));draw();
+  b.append(field("Relatório",tp),field("Tipo de equipamento",ft),el("div",{class:"frow"},field("De (diários / controle)",ini),field("Até",fim)),el("div",{class:"frow"},field("Autor do relatório",au),field("Assunto",as)),sub,box,
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Abrir relatório",onclick:()=>{const ids=[...box.querySelectorAll("input:checked")].map(x=>x.value);if(!ids.length){toast("Escolha ao menos um equipamento.");return}
+      abrirRel({tipo:tp.value,ids,ini:ini.value,fim:fim.value,autor:au.value.trim(),assunto:as.value.trim()});}})));});}
+const PLUR={"Cherry picker":"Cherry pickers","PTA Big Boom":"PTAs Big Boom","Plataforma tesoura":"Plataformas tesoura","Guindaste":"Guindastes","Empilhadeira":"Empilhadeiras","Bomba de hidrojato":"Bombas de hidrojato","Compressor":"Compressores","Gerador":"Geradores","Container":"Containers"};
+const escH=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dataExt=iso=>{const M=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];const[y,mo,d]=iso.split("-");return(+d)+" de "+M[+mo-1]+" de "+y};
+function abrirRel(o){const w=window.open("","_blank");if(!w){toast("Libere as janelas pop-up deste site para abrir o relatório.");return}
+  w.document.open();w.document.write(relHTML(o));w.document.close();}
+function relHTML(o){const P=PRJ(),C=cfg();const U=f=>new URL(f,location.href).href;const E=o.ids.map(id=>S.equipamentos.get(id)).filter(Boolean);
+  const tipos=[...new Set(E.map(e=>e.tipo))];const tit={recebimento:"RELATÓRIO DE RECEBIMENTO DE",envio:"RELATÓRIO DE DEVOLUÇÃO DE",comparativo:"COMPARATIVO DE RECEBIMENTO × DEVOLUÇÃO DE",liberacao:"RELATÓRIO DE LIBERAÇÃO PARA USO DE",diarios:"CHECKLISTS DIÁRIOS DE",controle:"CONTROLE DE"}[o.tipo]+" "+(tipos.length===1?(PLUR[tipos[0]]||tipos[0]).toUpperCase():"EQUIPAMENTOS")+" "+escH(P.localC);
+  const assunto=o.assunto||{recebimento:"Relatório de mobilização "+P.localC,envio:"Relatório de desmobilização "+P.localC,comparativo:"Comparação do estado na chegada e na devolução",liberacao:"Liberação para uso após instalação",diarios:"Checklists diários de "+fmtDate(o.ini)+" a "+fmtDate(o.fim),controle:"Horas, diesel e manutenção de "+fmtDate(o.ini)+" a "+fmtDate(o.fim)}[o.tipo];
+  const autor=o.autor||(me()||{}).nome||"";const hoje=todayISO();
+  const pg=(body,cls)=>'<section class="pg '+(cls||"")+'"><img class="hdr" src="'+U("img/rel-logo-p.jpg")+'" alt="Gávea Logística"><div class="bd">'+body+'</div><img class="ftr" src="'+U("img/rel-rodape.jpg")+'" alt=""></section>';
+  const capa='<section class="pg capa"><div class="bd"><img class="logo" src="'+U("img/rel-logo.png")+'" alt="Gávea Logística"><h1>'+tit+'</h1><dl>'+
+    [["CLIENTE",P.cliente],["ASSUNTO",assunto],["NAVIO",P.navio],["AUTOR DE RELATÓRIO",autor],["PROJETO",DOC()],["LOCAL",P.local+" – BRAZIL"]].map(([k,v])=>"<div><dt>"+k+":</dt><dd>"+escH(v)+"</dd></div>").join("")+
+    '</dl><p class="emis">Data de Emissão: Rio de Janeiro, '+dataExt(hoje)+'.</p></div><img class="ftr" src="'+U("img/rel-rodape.jpg")+'" alt=""></section>';
+  const ph=(f,cap)=>{const u=f&&safeUrl(f.url);return'<figure>'+(u?'<img src="'+escH(u)+'">':'<div class="noimg">sem foto</div>')+'<figcaption>'+escH(cap)+'</figcaption></figure>'};
+  const st=s=>'<b class="s '+(s==="NC"?"nc":s==="C"?"c":"na")+'">'+(s||"—")+'</b>';
+  const ckTab=(c,e)=>{const mod=c.tipo==="liberacao"?CK_LIB:(CK_MOD[c.modelo]||CK_MOD.geral);const secs=[...new Set((c.itens||[]).map(i=>i.sec))];const many=(c.itens||[]).length>32;
+    const sec=s=>'<table class="ck"><thead><tr><th colspan="4" class="sh">'+escH(s.toUpperCase())+'</th></tr><tr><th>Item</th><th>Descrição</th><th>Status<br>C / NC / NA</th><th>Observações</th></tr></thead><tbody>'+
+      (c.itens||[]).filter(i=>i.sec===s).map((i,k)=>'<tr><td class="n">'+(k+1)+'</td><td>'+escH(i.t)+'</td><td class="c">'+st(i.s)+'</td><td>'+escH(i.o)+'</td></tr>').join("")+'</tbody></table>';
+    const ttl=c.tipo==="diario"?mod.tit:c.tipo==="liberacao"?CK_LIB.tit:"CHECK LIST DE "+(c.tipo==="envio"?"DEVOLUÇÃO":"RECEBIMENTO")+" · "+mod.nome.toUpperCase();
+    return'<table class="fh"><tr><td rowspan="2" class="lg"><img src="'+U("img/rel-logo-p.jpg")+'"></td><td class="ct">REGISTRO</td><td>'+escH(mod.reg||"Modelo Gávea")+'</td></tr><tr><td class="ct"><b>'+escH(ttl)+'</b>'+(mod.sub&&c.tipo==="diario"?"<br>"+escH(mod.sub):"")+'</td><td>'+escH(mod.rev||"")+'</td></tr></table>'+
+      '<table class="fi"><tr><td><b>Local / unidade:</b> '+escH(c.local||P.local)+'</td><td><b>Data:</b> '+fmtDate(c.data)+(c.hora?" "+c.hora:"")+(c.turno?" · "+c.turno:"")+'</td></tr>'+
+      '<tr><td><b>Equipamento:</b> '+escH(e.codigo+" – "+e.descricao)+'</td><td><b>Nº do certificado:</b> '+escH(e.certificado||"")+'</td></tr>'+
+      '<tr><td><b>Responsável:</b> '+escH(c.verificador||nameOf(c.autor_id))+(c.operador?" · operador "+escH(c.operador):"")+'</td><td><b>Placa / prefixo / tag:</b> '+escH(e.tag||e.codigo)+'</td></tr>'+
+      '<tr><td><b>Marca / modelo:</b> '+escH([e.marca,e.modelo].filter(Boolean).join(" ")||e.fornecedor||"")+'</td><td><b>Horímetro:</b> '+(c.horimetro_ini!=null?nf.format(c.horimetro_ini):"—")+(c.tipo==="diario"?" → "+(c.horimetro_fim!=null?nf.format(c.horimetro_fim):"—"):"")+(c.km_ini!=null?" · KM "+nf.format(c.km_ini)+(c.km_fim!=null?" → "+nf.format(c.km_fim):""):"")+(c.comb?" · comb. "+escH(c.comb):"")+'</td></tr></table>'+
+      '<div class="'+(many?"cols":"")+'">'+secs.map(sec).join("")+'</div>'+
+      (c.extintor&&c.extintor.numero?'<p class="mini"><b>Extintor:</b> nº '+escH(c.extintor.numero)+" · venc. "+fmtDate(c.extintor.venc)+" · "+escH([c.extintor.tipo,c.extintor.cap,"pressão "+(c.extintor.pressao||"—"),"suporte "+(c.extintor.suporte||"—")].filter(Boolean).join(" · "))+'</p>':"")+
+      (c.lub&&c.lub.length?'<p class="mini"><b>Lubrificação diária:</b> '+c.lub.map(l=>(l.ok?"☑ ":"☐ ")+escH(l.t)).join(" &nbsp; ")+(c.lub_prod?" · <b>Lubrificante:</b> "+escH(c.lub_prod):"")+(c.lub_obs?" · "+escH(c.lub_obs):"")+'</p>':"")+
+      (c.acessorios&&c.acessorios.length?'<p class="mini"><b>Acessórios / documentos:</b> '+escH(c.acessorios.join(", "))+'</p>':"")+
+      (c.resultado?'<p class="mini"><b>Resultado:</b> '+escH(c.resultado)+(c.hse?" · <b>HSE:</b> "+escH(c.hse):"")+'</p>':"")+
+      (c.avarias||c.obs?'<p class="obs"><b>OBS:</b> '+escH([c.avarias,c.obs].filter(Boolean).join(" · "))+'</p>':"")+
+      (c.tipo==="diario"?'<p class="instr">Caso seja constatada alguma irregularidade, NÃO OPERE o equipamento. Comunique ao seu superior imediato para que as devidas providências e a abertura de solicitação de manutenção sejam realizadas. Em caso de item NC, detalhe nos comentários.</p>':"")+
+      '<table class="ass"><tr><td>'+escH(c.verificador||"")+'<br><span>Responsável pela verificação</span></td><td>'+escH(c.tipo==="liberacao"?c.hse||"":c.rep_fornecedor||"")+'<br><span>'+(c.tipo==="diario"?"Supervisor / responsável da área":c.tipo==="liberacao"?"HSE":"Representante da locadora")+'</span></td></tr></table>';};
+  const grupos=f=>{const G={};E.forEach(e=>{const k=e.fornecedor||"Sem fornecedor";(G[k]=G[k]||[]).push(e)});return Object.entries(G)};
+  const fotosPg=(c,e,num)=>{const F=(c.fotos||[]).filter(f=>f.url);const top=F.slice(0,2),rest=F.slice(2,3),more=F.slice(3);const cap=f=>e.codigo+(f.leg&&f.leg!=="Outras"?" · "+f.leg:"");
+    return'<h3>'+num+" "+escH(e.codigo)+" · "+escH(e.descricao)+'</h3><p class="mini">'+(c.tipo==="envio"?"Devolvido":"Recebido")+" em "+fmtDate(c.data)+" "+(c.hora||"")+(c.horimetro_ini!=null?" · horímetro "+nf.format(c.horimetro_ini):"")+(c.comb?" · combustível "+escH(c.comb):"")+(c.nc?' · <b class="s nc">'+c.nc+" NC</b>":"")+'</p>'+
+      '<div class="ph2">'+top.map(f=>ph(f,cap(f))).join("")+'</div>'+(rest.length?'<div class="ph1">'+rest.map(f=>ph(f,cap(f))).join("")+'</div>':"")+(more.length?'<div class="ph3">'+more.map(f=>ph(f,cap(f))).join("")+'</div>':"")+(c.avarias?'<p class="obs"><b>Avarias:</b> '+escH(c.avarias)+'</p>':"")};
+  let body="";
+  if(o.tipo==="recebimento"||o.tipo==="envio"||o.tipo==="liberacao"){const T=o.tipo;let k=0;const chk=[];
+    grupos().forEach(([f,es],gi)=>{let sec='<h2>'+(gi+1)+". "+escH(f)+'</h2>';es.forEach((e,i)=>{const c=ckOf(e.id,T)[0];if(!c)return;body+=pg((i===0?sec:"")+fotosPg(c,e,(gi+1)+"."+(i+1)));chk.push([c,e]);k++;});});
+    chk.forEach(([c,e])=>body+=pg(ckTab(c,e),"ckpg"));}
+  else if(o.tipo==="comparativo"){grupos().forEach(([f,es],gi)=>es.forEach((e,i)=>{const r=ckOf(e.id,"recebimento")[0],v=ckOf(e.id,"envio")[0];if(!r||!v)return;const m=mobOf(e.id)||{};
+    const K=new Set((r.itens||[]).concat(v.itens||[]).map(x=>x.sec+"|"+x.t));const RI={},VI={};(r.itens||[]).forEach(x=>RI[x.sec+"|"+x.t]=x);(v.itens||[]).forEach(x=>VI[x.sec+"|"+x.t]=x);
+    const rows=[...K].map(k=>{const a=RI[k]||{},b=VI[k]||{};const sit=a.s!=="NC"&&b.s==="NC"?["Piorou na obra","nc"]:a.s==="NC"&&b.s==="NC"?["Já veio assim","na"]:a.s==="NC"&&b.s!=="NC"?["Corrigido","c"]:["Sem alteração",""];return{t:k.split("|")[1],a,b,sit}});
+    const pi=rows.filter(x=>x.sit[0]==="Piorou na obra");const dh=m.horimetro_entrega!=null&&m.horimetro_chegada!=null?m.horimetro_entrega-m.horimetro_chegada:null;
+    const RF={},VF={};(r.fotos||[]).forEach(x=>{if(!RF[x.leg])RF[x.leg]=x});(v.fotos||[]).forEach(x=>{if(!VF[x.leg])VF[x.leg]=x});const legs=[...new Set(Object.keys(RF).concat(Object.keys(VF)))].filter(l=>l!=="Outras");
+    body+=pg((i===0?'<h2>'+(gi+1)+". "+escH(f)+'</h2>':"")+'<h3>'+(gi+1)+"."+(i+1)+" "+escH(e.codigo)+" · "+escH(e.descricao)+'</h3>'+
+      '<table class="cmp"><tr><th></th><th>Recebimento</th><th>Devolução</th></tr><tr><td>Data</td><td>'+fmtDate(r.data)+" "+(r.hora||"")+'</td><td>'+fmtDate(v.data)+" "+(v.hora||"")+'</td></tr>'+
+      '<tr><td>Horímetro</td><td>'+(r.horimetro_ini!=null?nf.format(r.horimetro_ini):"—")+'</td><td>'+(v.horimetro_ini!=null?nf.format(v.horimetro_ini):"—")+(dh!=null?" (+"+nf.format(dh)+" h)":"")+'</td></tr>'+
+      '<tr><td>Combustível</td><td>'+escH(r.comb||"—")+'</td><td>'+escH(v.comb||"—")+'</td></tr><tr><td>Itens NC</td><td>'+(r.nc||0)+'</td><td>'+(v.nc||0)+'</td></tr>'+
+      '<tr><td>Acessórios</td><td>'+escH((r.acessorios||[]).join(", ")||"—")+'</td><td>'+escH((v.acessorios||[]).join(", ")||"—")+'</td></tr><tr><td>Avarias</td><td>'+escH(r.avarias||"—")+'</td><td>'+escH(v.avarias||"—")+'</td></tr></table>'+
+      '<p class="concl '+(pi.length?"bad":"ok")+'">'+(pi.length?pi.length+" item(ns) piorou(aram) durante o projeto: "+escH(pi.map(x=>x.t+(x.b.o?" ("+x.b.o+")":"")).join("; "))+". Avaliar responsabilidade antes de aceitar cobrança.":"Nenhum item piorou entre a chegada e a devolução. Divergências cobradas pela locadora devem ser contestadas com este comparativo.")+'</p>'+
+      legs.slice(0,2).map(l=>'<div class="ph2 sm">'+ph(RF[l],"Recebimento · "+l)+ph(VF[l],"Devolução · "+l)+'</div>').join(""));
+    const fx=l=>'<div class="ph2 sm">'+ph(RF[l],"Recebimento · "+l)+ph(VF[l],"Devolução · "+l)+'</div>';
+    for(let k=0;k<rows.length;k+=30)body+=pg('<h3>'+escH(e.codigo)+' · comparação item a item'+(rows.length>30?" ("+(k/30+1)+"/"+Math.ceil(rows.length/30)+")":"")+'</h3><table class="ck"><thead><tr><th>Descrição</th><th>Receb.</th><th>Devol.</th><th style="width:22mm">Situação</th><th>Observações</th></tr></thead><tbody>'+
+      rows.slice(k,k+30).map(x=>'<tr class="'+(x.sit[1]==="nc"?"hl":"")+'"><td>'+escH(x.t)+'</td><td class="c">'+st(x.a.s)+'</td><td class="c">'+st(x.b.s)+'</td><td>'+(x.sit[1]?'<b class="s '+x.sit[1]+'">'+x.sit[0]+"</b>":x.sit[0])+'</td><td>'+escH([x.a.o,x.b.o].filter(Boolean).join(" → "))+'</td></tr>').join("")+'</tbody></table>',"ckpg");
+    for(let k=2;k<legs.length;k+=3)body+=pg('<h3>'+escH(e.codigo)+' · fotos chegada × saída</h3>'+legs.slice(k,k+3).map(fx).join(""));}));}
+  else if(o.tipo==="diarios"){E.forEach(e=>arr("eq_checks").filter(c=>c.equip_id===e.id&&c.tipo==="diario"&&c.data>=o.ini&&c.data<=o.fim&&(!o.soCk||c.id===o.soCk)).sort((a,b)=>(a.data+a.turno).localeCompare(b.data+b.turno)).forEach(c=>{
+    body+=pg(ckTab(c,e)+((c.fotos||[]).length?'<div class="ph3">'+c.fotos.slice(0,3).map(f=>ph(f,e.codigo+" · "+(f.leg||"foto"))).join("")+'</div>':""),"ckpg")}));}
+  else if(o.tipo==="controle"){const rows=E.map(e=>[e,eqResumo(e,o.fim)]);
+    body+=pg('<h2>Controle de equipamentos</h2><p class="mini">Período até '+fmtDate(o.fim)+'. Horas contabilizadas = período mobilizado − manutenção.</p><table class="ck"><thead><tr><th>Equip.</th><th>Fornecedor</th><th>Chegada</th><th>Entrega</th><th>Dias</th><th>H contab.</th><th>H trab.</th><th>Diesel L</th><th>L/h</th><th>Manut. h</th><th>Cliente h</th><th>Diários</th><th>NC</th></tr></thead><tbody>'+
+      rows.map(([e,r])=>'<tr><td>'+escH(e.codigo)+'</td><td>'+escH(e.fornecedor||"")+'</td><td>'+(r.m.chegada?fmtDate(r.m.chegada):"")+'</td><td>'+(r.m.entrega?fmtDate(r.m.entrega):"")+'</td><td class="c">'+(r.dias||"")+'</td><td class="c">'+nf.format(r.cont)+'</td><td class="c">'+(r.trab!=null?nf.format(r.trab):"")+'</td><td class="c">'+nf.format(r.dz)+'</td><td class="c">'+(r.lph?nf.format(r.lph):"")+'</td><td class="c">'+nf.format(r.man)+'</td><td class="c">'+nf.format(r.cli)+'</td><td class="c">'+r.diarios+"/"+r.diasMob+'</td><td class="c">'+(r.ncs||"")+'</td></tr>').join("")+'</tbody></table>',"ckpg");}
+  if(!body)body=pg('<p>Nenhum dado para este relatório.</p>');
+  const css='@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;background:#888}.bar{position:sticky;top:0;background:#12324f;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;z-index:2;font-size:14px}.bar button{font:inherit;padding:6px 14px;border-radius:6px;border:0;background:#e5661c;color:#fff;cursor:pointer}'+
+    '.pg{width:210mm;height:297mm;margin:10px auto;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}.pg .hdr{position:absolute;top:9mm;left:18mm;height:14mm}.pg .hdr+.bd:before{content:"";display:block;border-top:1.5px solid #2e8b57;margin:0 0 4mm}'+
+    '.pg .bd{position:absolute;top:26mm;left:18mm;right:18mm;bottom:45mm;overflow:hidden}.pg .ftr{position:absolute;bottom:5mm;left:8mm;width:194mm}.capa .bd{top:30mm}.capa .logo{display:block;width:120mm;margin:10mm auto 18mm}.capa h1{text-align:center;color:#1a3d8f;font-size:20pt;margin:0 0 12mm}'+
+    '.capa dl{margin:0 0 0 10mm;font-size:12pt}.capa dl div{margin:0 0 4mm}.capa dt{display:inline;font-weight:700;color:#1a3d8f}.capa dd{display:inline;margin:0 0 0 2mm}.capa .emis{text-align:center;font-weight:700;color:#1a3d8f;margin-top:14mm}'+
+    'h2{font-size:13pt;margin:0 0 3mm}h3{font-size:12pt;margin:2mm 0}figure{margin:0;border:1px solid #333}figure img{display:block;width:100%;height:52mm;object-fit:cover}figcaption{text-align:center;font-size:10pt;padding:1mm;border-top:1px solid #333}.noimg{height:52mm;display:flex;align-items:center;justify-content:center;color:#999;background:#f2f2f2}'+
+    '.ph2{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:3mm 0}.ph1{width:60%;margin:3mm auto}.ph3{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;margin:3mm 0}.ph3 figure img,.ph3 .noimg{height:32mm}.ph2.sm figure img,.ph2.sm .noimg{height:40mm}figcaption{font-size:9pt}'+
+    'table{border-collapse:collapse;width:100%}.fh td,.fi td{border:1px solid #333;padding:1.2mm 2mm;font-size:8.5pt}.fh .lg{width:30mm;text-align:center}.fh .lg img{height:11mm}.fh .ct{text-align:center}.fi{margin-bottom:2mm}'+
+    '.ck{font-size:8pt;margin-bottom:2mm}.ck th,.ck td{border:1px solid #333;padding:.6mm 1.5mm;vertical-align:top}.ck thead th{background:#dfe6ee}.ck th.sh{background:#12324f;color:#fff;text-align:left}.ck .n{width:7mm;text-align:center}.ck .c{text-align:center;width:16mm}.ck tr.hl td{background:#fde2df}'+
+    '.cols{columns:2;column-gap:4mm}.cols table{break-inside:avoid}.s{font-weight:700}.s.c{color:#1c7a45}.s.nc{color:#c0362c}.s.na{color:#666}.mini{font-size:8.5pt;margin:1.5mm 0}.obs{font-size:9pt;border:1px solid #999;padding:1.5mm 2mm;margin:2mm 0}.instr{font-size:7.5pt;color:#444;margin:2mm 0}'+
+    '.ass{margin-top:3mm}.ass td{width:50%;text-align:center;font-size:9pt;padding:6mm 4mm 0}.ass td span{display:block;border-top:1px solid #333;margin-top:1mm;padding-top:1mm;font-size:8pt}'+
+    '.cmp td,.cmp th{border:1px solid #333;padding:1.2mm 2mm;font-size:9pt;text-align:left}.cmp th{background:#dfe6ee}.concl{font-size:10pt;padding:2.5mm;border-radius:2mm}.concl.ok{background:#dcf2e5}.concl.bad{background:#fde2df}'+
+    '@media print{body{background:#fff}.bar{display:none}.pg{margin:0}}';
+  return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escH(tit+" · "+P.navio)+'</title><style>'+css+'</style></head><body><div class="bar"><b style="flex:1">'+escH(tit)+'</b><span>Para salvar em PDF: Imprimir › Salvar como PDF</span><button onclick="print()">Imprimir / PDF</button></div>'+capa+body+'</body></html>';}
+
 /* ===== MANOBRAS ===== */
 /* Fluxo: solicitação (link externo) ou programação interna -> análise de guindaste (tabela de carga x raio no layout do dique)
    -> plano de içamento quando necessário (e-mail para engenharia) -> programação -> rigger registra execução. */
@@ -2300,7 +2718,7 @@ function relatorioDiario(d){
 /* Cronograma inicial = PREMISSA (Arthur, 28/11): mobilização 03/01/2027, entrada no dique 07/01, 37 dias. Revisar item a item com o Arthur.
    Avanço real de cada atividade: áreas de campo ligadas (avanço do registro de Fim) ou lançamento manual (cron_avanco).
    Financeiro: medições dos itens da PPU ligados às mesmas áreas (só para quem vê a PPU). */
-const PV=[["macro","Cronograma macro"],["ativ","Por atividade"],["curva","Curvas S"],["sim","Simulador"],["rec","Plano de recuperação"],["mob","Mobilização"],["hh","Efetivo e HH"],["clima","Clima e janelas"],["hist","Histograma"]];
+const PV=[["macro","Cronograma macro"],["ativ","Por atividade"],["curva","Curvas S"],["sim","Simulador"],["rec","Plano de recuperação"],["mob","Mobilização"],["hh","Efetivo e HH"],["clima","Clima e janelas"],["hist","Histograma"],["org","Organograma"]];
 const pCfg=()=>S.config.get("planejamento")||{};
 const atvs=()=>arr("cronograma").sort((a,b)=>(a.ordem||0)-(b.ordem||0));
 const aFim=a=>addDays(a.ini,(+a.dur||1)-1);
@@ -2336,6 +2754,7 @@ function vPlanejamento(m){
   if(ui.planV==="hh"){planHH(m);return;}
   if(ui.planV==="clima"){planClima(m);return;}
   if(ui.planV==="hist"){planHist(m);return;}
+  if(ui.planV==="org"){planOrg(m);return;}
   if(!atvs().length){m.append(el("div",{class:"card empty",text:"Nenhuma atividade no cronograma."}));return;}
   const d=refDate();const pre=ui.date<projIni();const pp=pre?0:macroPct(d,planPct),rp=pre?0:macroPct(d,realPct);const spi=pp?rp/pp:NaN;
   const pr=projecao(1,0,true);
@@ -3385,7 +3804,9 @@ function formMedProd(){const d=ui.date;const L=medPropostas(d);sheet("Medir pela
 /* ===== HISTOGRAMA (planejado do Plano de Ação x efetivo real) ===== */
 const histL=()=>arr("hist_plano").sort((a,b)=>(a.ordem||0)-(b.ordem||0));
 function histDia(d,t){return histL().filter(h=>h.ini<=d&&d<=h.fim).reduce((s,h)=>s+(t==="Noite"?+h.noite||0:t==="Dia"?+h.dia||0:(+h.dia||0)+(+h.noite||0)),0);}
-function planHist(m){const H=histL();if(!H.length){m.append(el("div",{class:"card empty",text:"Sem plano de efetivo cadastrado."}));return}
+function planHist(m){if(!histL().length){m.append(el("div",{class:"card empty",text:"Sem plano de efetivo cadastrado."}));return}
+  m.append(el("div",{class:"chips"},[["","Plano atual (BID rev07)"],["q","Com o quadro de efetivo enviado (184)"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":(ui.histQ||"")===k,text:l,onclick:()=>{ui.histQ=k;render()}}))));
+  const H=ui.histQ?histQuadro():histL();
   const ini=H.reduce((x,h)=>!x||h.ini<x?h.ini:x,""),fim=H.reduce((x,h)=>!x||h.fim>x?h.fim:x,"");const ds=[];for(let d=ini;d<=fim;d=addDays(d,1))ds.push(d);
   const fr=[...new Set(H.map(h=>h.frente))];const COR=["#12324f","#e5661c","#1c8a4e","#2563a8","#b77900","#7a4fa3","#c0362c","#4a7d8c","#8c6d4a","#5b6b7a","#a33f6b"];
   const val=(d,f)=>H.filter(h=>h.frente===f&&h.ini<=d&&d<=h.fim).reduce((s,h)=>s+(+h.dia||0)+(+h.noite||0),0);
@@ -3401,9 +3822,75 @@ function planHist(m){const H=histL();if(!H.length){m.append(el("div",{class:"car
   const hd=ds.reduce((s,d)=>s+fr.reduce((x,f)=>x+val(d,f),0),0);
   m.append(el("div",{class:"kpis"},kpi(pico.v,"Pico de efetivo ("+fmtDate(pico.d)+")"),kpi(nf.format(hd),"Homem-dia planejado"),kpi(nf.format(hd*12),"HH planejado (12 h)"),kpi(histDia(ui.date)||0,"Planejado em "+fmtDate(ui.date)),kpi(real(ui.date),"Real em "+fmtDate(ui.date))));
   m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Histograma de efetivo (dia + noite)"}),el("div",{class:"legend"},fr.map((f,k)=>el("span",{},el("i",{style:"background:"+COR[k%COR.length]}),f)),el("span",{},el("i",{style:"background:#111"}),"Real lançado")),
-    el("div",{class:"gwrap",style:"overflow-x:auto"},svg),el("div",{class:"sub",text:"Plano do Plano de Ação BID rev07 (quadro de efetivo, equipe HSE e histograma de pintura em 22 dias). O real vem do efetivo lançado pelos supervisores."})));
+    el("div",{class:"gwrap",style:"overflow-x:auto"},svg),el("div",{class:"sub",text:(ui.histQ?"Quadro de Efetivo – Docagem (184) distribuído no período de cada frente do plano atual.":"Plano do Plano de Ação BID rev07 (quadro de efetivo, equipe HSE e histograma de pintura em 22 dias).")+" O real vem do efetivo lançado pelos supervisores."})));
   m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Plano por função"}),el("div",{class:"tbl wrap"},el("table",{},el("thead",{},el("tr",{},["Frente","Empresa","Função","Dia","Noite","Período"].map((h,i)=>el("th",{class:i>2&&i<5?"r":null,text:h})))),
-    el("tbody",{},H.map(h=>el("tr",{},el("td",{text:h.frente}),el("td",{text:h.empresa}),el("td",{text:h.funcao}),el("td",{class:"r",text:h.dia}),el("td",{class:"r",text:h.noite}),el("td",{text:fmtDate(h.ini)+" a "+fmtDate(h.fim)}))))))));}
+    el("tbody",{},H.map(h=>el("tr",{},el("td",{text:h.frente}),el("td",{text:h.empresa}),el("td",{text:h.funcao}),el("td",{class:"r",text:h.dia}),el("td",{class:"r",text:h.noite}),el("td",{text:fmtDate(h.ini)+" a "+fmtDate(h.fim)}))))))));
+  histCompara(m);}
+
+/* ===== ORGANOGRAMA DO PROJETO (Arthur, 01/12 · Quadro de Efetivo – Docagem, 184 pessoas) =====
+   config.organograma {gerente:{nome}, colunas:[{cargo,desc,nome,areas:[{nome,linhas:[[funcao,qtd,empresa]]}]}]} */
+const ORG_PADRAO={gerente:{cargo:"Gerente geral",desc:"Responsável por todo o projeto",nome:""},nota:"Os três coordenadores ficam no mesmo nível e se comunicam diretamente e sempre.",
+  colunas:[{cargo:"Coordenador de engenharia",desc:"Movimentação de carga, logística, planos de içamento e facilities. Apoio ao comercial junto com Contratos.",nome:"",
+      areas:[{nome:"Engenharia",linhas:[["Assistente de engenharia",1]]},{nome:"Logística e facilities",linhas:[["Supervisor operacional",2],["Supervisor de logística / facilities",1],["Aux. mecânica (compressor / gerador)",4],["Almoxarife",1],["Auxiliar de almoxarife",2],["Auxiliar de limpeza",4]]},{nome:"Movimentação de carga / manobras",linhas:[["Guindasteiro",1],["Rigger",3]]}]},
+    {cargo:"Coordenador de contratos",desc:"Controle administrativo e financeiro. Interface com o comercial, junto com a Engenharia.",nome:"",
+      areas:[{nome:"Administrativo / financeiro",linhas:[["Administrativo",1]]},{nome:"Planejamento",linhas:[["Planejamento",1]]},{nome:"Supervisão geral",linhas:[["Supervisor geral (noite)",1]]},{nome:"Controle de acesso",linhas:[["Portaló – catraca do refeitório",2]]}]},
+    {cargo:"Coordenador de produção",desc:"Execução dos serviços: tratamento e pintura, caldeiraria, IRATA, mecânica e demais.",nome:"",
+      areas:[{nome:"Tratamento e pintura",linhas:[["Supervisor de pintura",2],["Equipe Seafast (terceiro)",96]]},{nome:"Caldeiraria",linhas:[["Supervisor de caldeiraria",1],["Encarregado de caldeiraria / solda",2],["Equipe Caldeiraria IRATA (terceiro)",32]]},
+        {nome:"Mecânica",linhas:[["Supervisor de mecânica",1],["Encarregado de mecânica",2]]},{nome:"IRATA",linhas:[["Supervisor IRATA",2],["Equipe Sclean (terceiro)",12]]},{nome:"Elétrica",linhas:[["Encarregado de elétrica",1],["Eletricista",6]]}]}]};
+const orgCfg=()=>{const c=S.config.get("organograma");return c&&c.colunas?c:ORG_PADRAO};
+const orgArea=a=>a.linhas.reduce((s,l)=>s+(+l[1]||0),0);const orgCol=c=>1+c.areas.reduce((s,a)=>s+orgArea(a),0);
+function planOrg(m){const o=orgCfg();const tot=o.colunas.reduce((s,c)=>s+orgCol(c),0);const pk=histL().length?histPico():null;
+  m.append(el("div",{class:"kpis"},kpi(tot,"Efetivo no organograma"),...o.colunas.map(c=>kpi(orgCol(c),c.cargo.replace("Coordenador de ","Área de "))),pk?kpi(pk.v,"Pico do histograma ("+fmtDate(pk.d)+")",Math.abs(pk.v-tot)>5?"var(--warn)":null):null));
+  const box=(cls,cargo,nome,desc)=>el("div",{class:"org-box "+cls},el("div",{class:"org-c",text:cargo.toUpperCase()}),nome?el("div",{class:"org-n",text:nome}):el("div",{class:"org-n vazio",text:"nome a definir"}),desc?el("div",{class:"org-d",text:desc}):null);
+  const card=el("div",{class:"card org"},el("div",{class:"row"},el("h3",{style:"font-size:20px",text:"Organograma do projeto · "+DOC()}),el("span",{class:"spacer"}),canAdmin()?el("button",{class:"btn sm",text:"Nomes e quantidades",onclick:formOrg}):null),
+    el("div",{class:"org-top"},box("ger",o.gerente.cargo,o.gerente.nome,o.gerente.desc)),el("div",{class:"org-link"}),
+    el("div",{class:"org-cols"},o.colunas.map((c,i)=>el("div",{class:"org-col"},box("coord",c.cargo,c.nome,c.desc),el("div",{class:"org-tot",text:"Efetivo da área (incl. coordenador): "+orgCol(c)}),
+      c.areas.map(a=>el("div",{class:"org-area"},el("div",{class:"row"},el("b",{text:a.nome}),el("span",{class:"spacer"}),el("span",{class:"num",text:orgArea(a)})),a.resp?el("div",{class:"sub",text:a.resp}):null,
+        el("div",{class:"org-l"},a.linhas.map(l=>el("div",{class:"row"},el("span",{text:l[0]}),el("span",{class:"spacer"}),el("span",{class:"num",text:l[1]})))))),
+      i<o.colunas.length-1?el("div",{class:"org-arrow",title:"Comunicação direta",text:"⇄"}):null))),
+    el("div",{class:"sub",text:"⇄ "+o.nota+" Total "+tot+" pessoas, sem contar o gerente geral."}));
+  m.append(card);
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Responsabilidades no app"}),el("div",{class:"tbl wrap"},el("table",{},el("thead",{},el("tr",{},["Coordenação","Áreas do app que acompanha"].map(h=>el("th",{text:h})))),
+    el("tbody",{},[[o.colunas[0],"Equipamentos (mobilização, checklists, relatórios de recebimento e devolução), Manobras e planos de içamento, Facilities (estoque, diesel, limpeza, refeitório)"],
+      [o.colunas[1],"Financeiro e PPU, medições, VOR, Planejamento (cronograma, histograma), controle de acesso e efetivo"],
+      [o.colunas[2],"Serviços (pintura, caldeiraria, IRATA, mecânica, elétrica), produção, paradas, time sheet, aprovação dos relatórios diários"]].map(([c,t])=>el("tr",{},el("td",{text:c.cargo+(c.nome?" · "+c.nome:"")}),el("td",{text:t}))))))));}
+function formOrg(){if(!canAdmin())return;const o=JSON.parse(JSON.stringify(orgCfg()));
+  sheet("Organograma · nomes e quantidades",(b,close)=>{const g=el("input",{id:"og_g",value:o.gerente.nome||""});g.addEventListener("input",()=>o.gerente.nome=g.value);
+    b.append(el("div",{class:"sub",text:"Preencha quem ocupa cada cargo e ajuste as quantidades se o quadro mudar."}),field("Gerente geral",g));
+    o.colunas.forEach((c,i)=>{const n=el("input",{id:"og_c"+i,value:c.nome||""});n.addEventListener("input",()=>c.nome=n.value);b.append(el("h4",{text:c.cargo}),field("Nome",n));
+      c.areas.forEach((a,j)=>{const r=el("input",{value:a.resp||"",placeholder:"Responsável da área (opcional)","aria-label":"Responsável "+a.nome});r.addEventListener("input",()=>a.resp=r.value);
+        b.append(el("div",{class:"card",style:"background:var(--surface2);display:flex;flex-direction:column;gap:6px"},el("b",{text:a.nome}),r,a.linhas.map(l=>{const q=el("input",{type:"number",min:"0",value:l[1],style:"max-width:90px","aria-label":l[0]});q.addEventListener("input",()=>l[1]=+q.value||0);return el("div",{class:"row"},el("span",{style:"flex:1",text:l[0]}),q)})))});});
+    b.append(el("div",{class:"row"},el("button",{class:"btn sm",text:"Voltar ao quadro enviado",onclick:async()=>{if(confirm("Voltar ao organograma do Quadro de Efetivo (184)?")&&await save("config","organograma",Object.assign({},ORG_PADRAO,{atualizado_por:ui.who,atualizado_em:new Date().toISOString()}))){close();toast("Organograma restaurado.")}}}),el("span",{class:"spacer"}),
+      el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{delete o.id;if(await save("config","organograma",Object.assign(o,{atualizado_por:ui.who,atualizado_em:new Date().toISOString()}))){close();toast("Organograma salvo.")}}})));});}
+
+/* ===== QUADRO DE EFETIVO × HISTOGRAMA (análise de 01/12) =====
+   Linhas do Quadro de Efetivo – Docagem (184) agrupadas pelas frentes do histograma. Períodos de cada frente vêm do plano atual. */
+const QUADRO_PADRAO=[["Gestão","Gávea","Coordenador de engenharia",1,0],["Gestão","Gávea","Assistente de engenharia",1,0],["Gestão","Gávea","Coordenador de produção",1,0],["Gestão","Gávea","Supervisor geral",0,1],["Gestão","Gávea","Coordenador de contrato",1,0],["Gestão","Gávea","Planejamento",1,0],["Gestão","Gávea","Administrativo",1,0],["Gestão","Gávea","Portaló – catraca do refeitório",1,1],
+  ["Logística e facilities","Gávea","Supervisor operacional",1,1],["Logística e facilities","Gávea","Supervisor de logística/facilities",1,0],["Logística e facilities","Gávea","Encarregado de elétrica",1,0],["Logística e facilities","Gávea","Eletricista",4,2],["Logística e facilities","Gávea","Auxiliar de mecânica (abastecimento, compressor, gerador)",3,1],["Logística e facilities","Gávea","Almoxarife",1,0],["Logística e facilities","Gávea","Auxiliar de almoxarife",1,1],["Logística e facilities","Gávea","Auxiliar de limpeza",3,1],
+  ["Pintura","Gávea","Supervisor de pintura",1,1],["Pintura","Seafast","Supervisor de pintura",1,1],["Pintura","Seafast","Encarregado/líder de pintura",3,1],["Pintura","Seafast","Hidrojatista / pintor",32,32],["Pintura","Seafast","Operador de bomba",8,8],["Pintura","Seafast","Ajudante",5,5],
+  ["Caldeiraria e mecânica","Gávea/MPG","Supervisor de caldeiraria",1,0],["Caldeiraria e mecânica","Gávea/MPG","Encarregado de caldeiraria/solda",1,1],["Caldeiraria e mecânica","Gávea/MPG","Supervisor de mecânica",1,0],["Caldeiraria e mecânica","Gávea/MPG","Encarregado de mecânica",1,1],
+  ["Caldeiraria IRATA","Gávea","Supervisor IRATA",1,1],["Caldeiraria IRATA","Caldeiraria Irata","IRATA N3",4,4],["Caldeiraria IRATA","Caldeiraria Irata","IRATA N1 soldador",4,4],["Caldeiraria IRATA","Caldeiraria Irata","IRATA N1 caldeireiro",8,8],
+  ["Resgate","Sclean","IRATA N3",2,2],["Resgate","Sclean","IRATA N1",4,4],["Movimentação de carga","Gávea","Guindasteiro",1,0],["Movimentação de carga","Gávea","Rigger",3,0]];
+const QUADRO_NOTAS={"Gestão":"Entram coordenador e assistente de engenharia; portaló/catraca (2) estava em Movimentação de carga no plano.","Logística e facilities":"Entram 2 supervisores operacionais (dia e noite).",
+  "Pintura":"Hidrojatista/pintor dobra de 16+16 para 32+32 e o supervisor Seafast ganha a noite. É a maior mudança: confirme com a Seafast, porque mexe em refeitório, ônibus, vestiário e EPI.",
+  "Caldeiraria e mecânica":"Faltam os 8 mecânicos de ânodos que o plano previa (MPG). Se a instalação de ânodos segue com a Gávea, inclua no quadro.","Caldeiraria IRATA":"Mesmo total (34); o quadro detalha N3, soldador e caldeireiro.",
+  "Resgate":"Sclean (N3 + 2 N1 por turno) bate com a equipe de resgate do plano. No organograma ela está dentro de IRATA.","Movimentação de carga":"Plano tinha supervisor de movimentação e operador de guindaste também à noite; o quadro só tem turno do dia. Sem rigger/guindasteiro à noite, manobra noturna fica impossível.",
+  "HSE":"O quadro não tem HSE (plano: 1 supervisor + 8 técnicos). Obrigatório para PT, resgate e vigia: precisa voltar.","Acesso":"O quadro não tem operadores de cherry picker/PTA (plano: 8 dia + 4 noite). Defina quem opera as 12 PEMT (NR-35 / NR-18) — Seafast ou locadora."};
+const quadroL=()=>{const c=S.config.get("quadro_efetivo");return c&&Array.isArray(c.linhas)?c.linhas:QUADRO_PADRAO};
+function histPico(H){H=H||histL();const ini=H.reduce((x,h)=>!x||h.ini<x?h.ini:x,""),fim=H.reduce((x,h)=>!x||h.fim>x?h.fim:x,"");let b={d:"",v:0};for(let d=ini;d&&d<=fim;d=addDays(d,1)){const v=H.filter(h=>h.ini<=d&&d<=h.fim).reduce((s,h)=>s+(+h.dia||0)+(+h.noite||0),0);if(v>b.v)b={d,v}}return b;}
+function histQuadro(){const H=histL();const per={};H.forEach(h=>{const p=per[h.frente]=per[h.frente]||{ini:h.ini,fim:h.fim};if(h.ini<p.ini)p.ini=h.ini;if(h.fim>p.fim)p.fim=h.fim});
+  const g=per["Gestão"]||{ini:mobDate(),fim:addDays(cfg().entrada,(cfg().dias||37)+3)};
+  return quadroL().map((l,i)=>({id:"q"+i,frente:l[0],empresa:l[1],funcao:l[2],dia:l[3],noite:l[4],ini:(per[l[0]]||g).ini,fim:(per[l[0]]||g).fim}));}
+function histCompara(m){const H=histL(),Q=histQuadro();const fr=[...new Set(H.map(h=>h.frente).concat(Q.map(q=>q.frente)))];
+  const maxF=(L,f,k)=>{const ds=[...new Set(L.filter(h=>h.frente===f).flatMap(h=>[h.ini]))];let b=0;L.filter(h=>h.frente===f).forEach(h=>{for(let d=h.ini;d<=h.fim;d=addDays(d,1)){const v=L.filter(x=>x.frente===f&&x.ini<=d&&d<=x.fim).reduce((s,x)=>s+(k==="d"?+x.dia||0:k==="n"?+x.noite||0:(+x.dia||0)+(+x.noite||0)),0);if(v>b)b=v}});return b};
+  const rows=fr.map(f=>({f,pd:maxF(H,f,"d"),pn:maxF(H,f,"n"),qd:Q.filter(q=>q.frente===f).reduce((s,q)=>s+q.dia,0),qn:Q.filter(q=>q.frente===f).reduce((s,q)=>s+q.noite,0)}));
+  const pP=histPico(H),pQ=histPico(Q);const qT=Q.reduce((s,q)=>s+q.dia+q.noite,0);const falta=rows.filter(r=>!r.qd&&!r.qn).reduce((s,r)=>s+r.pd+r.pn,0);
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Quadro de efetivo enviado × plano do histograma"}),
+    el("div",{class:"kpis"},kpi(pP.v,"Pico do plano ("+fmtDate(pP.d)+")"),kpi(qT,"Quadro de efetivo"),kpi(pQ.v,"Pico com o quadro"),kpi(falta,"Funções do plano fora do quadro",falta?"var(--bad)":null),kpi(qT+falta,"Pico realista (quadro + faltantes)","var(--warn)")),
+    el("div",{class:"notice warn",text:"O total quase bate ("+pP.v+" no plano × "+qT+" no quadro), mas a composição é outra: a pintura cresce 35 pessoas e saem HSE e operadores de PEMT. Somando o que falta, o pico vai para cerca de "+(qT+falta)+" pessoas — é esse número que dimensiona refeitório, transporte, vestiário e EPI."}),
+    el("div",{class:"tbl wrap"},el("table",{},el("thead",{},el("tr",{},["Frente","Plano dia","Plano noite","Quadro dia","Quadro noite","Diferença","Análise"].map((h,i)=>el("th",{class:i&&i<6?"r":null,text:h})))),
+      el("tbody",{},rows.map(r=>{const df=r.qd+r.qn-r.pd-r.pn;return el("tr",{},el("td",{text:r.f}),...[r.pd,r.pn,r.qd,r.qn].map(v=>el("td",{class:"r num",text:v})),el("td",{class:"r num",style:df?"font-weight:600;color:"+(df<0?"var(--bad)":"var(--warn)"):null,text:(df>0?"+":"")+df}),el("td",{text:QUADRO_NOTAS[r.f]||""}))})))),
+    el("div",{class:"sub",text:"Plano = maior quantidade simultânea da frente no histograma atual. Quadro = Quadro de Efetivo – Docagem (184), usando o período de cada frente do plano."})));}
 
 /* ===== CUSTOS (mão de obra própria + subcontratados) ===== */
 /* custo_mo, contratos, custo_lanc: leitura e escrita só para editores (mesma regra da PPU). */
