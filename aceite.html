@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aceite de serviços · Gávea Logística</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#f2f4f7;color:#17222d;font-size:16px}
+header{background:#12324f;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+header img{height:40px;background:#fff;border-radius:6px;padding:3px}
+header b{display:block;font-size:18px}header small{opacity:.85}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #d5dce3;border-radius:12px;padding:14px;margin-bottom:12px}
+.it{display:flex;gap:10px;align-items:flex-start}
+.it input[type=checkbox]{width:24px;height:24px;margin-top:2px;flex:none}
+.it .t{font-weight:600}.sub{color:#5b6b7a;font-size:14px}
+.ph{display:flex;gap:6px;overflow-x:auto;margin-top:8px}.ph figure{margin:0;flex:none}.ph img{width:150px;height:105px;object-fit:cover;border-radius:8px;display:block}.ph figcaption{font-size:12px;color:#5b6b7a}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+input[type=text],textarea{width:100%;border:1px solid #c9d2db;border-radius:8px;padding:10px;font:inherit;min-height:44px}
+button{font:inherit;border-radius:8px;border:1px solid #c9d2db;background:#fff;padding:10px 14px;min-height:44px;cursor:pointer}
+button.pri{background:#e5661c;border-color:#e5661c;color:#fff;font-weight:700;width:100%;font-size:18px}
+button.rec{color:#c0362c;border-color:#e3b3ae;font-size:14px;min-height:36px;padding:6px 10px}
+.rc{margin-top:6px}
+canvas{width:100%;height:170px;border:1px dashed #8a99a8;border-radius:8px;background:#fff;touch-action:none}
+.msg{padding:12px;border-radius:8px;background:#dde9f7;margin:10px 0}.bad{background:#f9dfdc}.ok{background:#dcf2e5}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><img src="img/rel-logo-p.jpg" alt="Gávea"><div><b id="hN">Aceite de serviços</b><small id="hS">Gávea Logística · Dry dock service acceptance</small></div></header>
+<main id="m"><div class="msg">Carregando… / Loading…</div></main>
+<script>
+"use strict";
+const FN="https://stitibvjstijtqfqkuov.supabase.co/functions/v1/aceite-armador";
+const q=new URLSearchParams(location.search);const P=q.get("p")||"sapura-diamante",T=q.get("t")||"";
+const m=document.getElementById("m");
+const h=(t,a,...k)=>{const e=document.createElement(t);for(const x in a||{}){if(x==="text")e.textContent=a[x];else if(x.startsWith("on"))e.addEventListener(x.slice(2),a[x]);else e.setAttribute(x,a[x])}e.append(...k.filter(v=>v!=null));return e};
+const fd=iso=>{if(!iso)return"";const d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString("pt-BR")};
+function erro(t){m.replaceChildren(h("div",{class:"msg bad",text:t}))}
+async function carregar(){
+  let j;try{const r=await fetch(FN+"?p="+encodeURIComponent(P)+"&t="+encodeURIComponent(T));j=await r.json()}catch(e){erro("Sem conexão. Tente de novo. / No connection, please retry.");return}
+  if(!j.ok){erro(j.erro||"Link inválido.");return}
+  document.getElementById("hN").textContent="Aceite de serviços · "+j.navio;document.getElementById("hS").textContent=[j.local,j.cliente,j.imo?"IMO "+j.imo:""].filter(Boolean).join(" · ");
+  if(!j.itens.length){m.replaceChildren(h("div",{class:"msg ok",text:"Nenhum item aguardando aceite no momento. / No items awaiting acceptance."+(j.aceitos?" ("+j.aceitos+" já aceitos / already accepted)":"")}));return}
+  const ck=new Map(),rc=new Map();
+  const lista=j.itens.map(x=>{const c=h("input",{type:"checkbox",id:"c_"+x.id});c.checked=true;ck.set(x.id,c);
+    const mot=h("input",{type:"text",placeholder:"Motivo da recusa / Reason for refusal"});const box=h("div",{class:"rc",hidden:""},mot);
+    const br=h("button",{class:"rec",type:"button",text:"Recusar / Refuse",onclick:()=>{const on=box.hasAttribute("hidden");if(on){box.removeAttribute("hidden");c.checked=false;rc.set(x.id,mot);mot.focus()}else{box.setAttribute("hidden","");rc.delete(x.id)}}});
+    c.addEventListener("change",()=>{if(c.checked){box.setAttribute("hidden","");rc.delete(x.id)}});
+    const ph=[...x.antes.slice(0,2).map(u=>["Antes / Before",u]),...x.depois.slice(0,3).map(u=>["Depois / After",u])];
+    return h("div",{class:"card"},h("div",{class:"it"},c,h("label",{for:"c_"+x.id,style:"all:unset;flex:1;cursor:pointer"},h("div",{class:"t",text:x.item+" · "+x.descricao}),
+      h("div",{class:"sub",text:[x.qtd!=null?x.qtd+" "+(x.un||""):"",x.zona,x.frente,x.concluido_em?"Concluído em "+fd(x.concluido_em):""].filter(Boolean).join(" · ")}))),
+      ph.length?h("div",{class:"ph"},...ph.map(([l,u])=>h("figure",{},h("img",{src:u,alt:l,loading:"lazy"}),h("figcaption",{text:l})))):null,h("div",{class:"top",style:"margin-top:8px"},h("span"),br),box)});
+  const nm=h("input",{type:"text",id:"nm",autocomplete:"name"}),cg=h("input",{type:"text",id:"cg",placeholder:"Inspetor, superintendente, comandante…"}),ob=h("textarea",{id:"ob",rows:"2"});
+  const cv=h("canvas",{width:"700",height:"220"});const cx=cv.getContext("2d");let tem=false,drw=false;
+  const lim=()=>{cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.strokeStyle="#0d2238";cx.lineWidth=3;cx.lineCap="round";tem=false};lim();
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.addEventListener("pointerdown",e=>{drw=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y)});
+  cv.addEventListener("pointermove",e=>{if(!drw)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke();tem=true});["pointerup","pointercancel"].forEach(k=>cv.addEventListener(k,()=>drw=false));
+  const st=h("div");
+  const env=h("button",{class:"pri",type:"button",text:"Confirmar / Confirm",onclick:async()=>{
+    const ids=[...ck].filter(([id,c])=>c.checked).map(([id])=>id);const recusas=[...rc].map(([id,i])=>({id,motivo:i.value.trim()}));
+    if(!ids.length&&!recusas.length){st.replaceChildren(h("div",{class:"msg bad",text:"Marque ao menos um item. / Select at least one item."}));return}
+    if(recusas.some(r=>!r.motivo)){st.replaceChildren(h("div",{class:"msg bad",text:"Informe o motivo de cada recusa. / State the reason for each refusal."}));return}
+    if(!nm.value.trim()||!cg.value.trim()){st.replaceChildren(h("div",{class:"msg bad",text:"Informe nome e cargo. / Fill in name and position."}));return}
+    if(ids.length&&!tem){st.replaceChildren(h("div",{class:"msg bad",text:"Falta a assinatura. / Signature missing."}));return}
+    env.disabled=true;st.replaceChildren(h("div",{class:"msg",text:"Enviando… / Sending…"}));
+    try{const r=await fetch(FN,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({p:P,t:T,ids,recusas,nome:nm.value.trim(),cargo:cg.value.trim(),obs:ob.value.trim(),assin:ids.length?cv.toDataURL("image/png"):""})});
+      const j2=await r.json();if(!j2.ok)throw new Error(j2.erro||"erro");
+      m.replaceChildren(h("div",{class:"msg ok",text:"Obrigado! "+j2.aceitos+" item(ns) aceito(s)"+(j2.recusados?" e "+j2.recusados+" recusado(s)":"")+". A Gávea já recebeu. / Thank you! "+j2.aceitos+" accepted"+(j2.recusados?", "+j2.recusados+" refused":"")+"."}));
+    }catch(e){env.disabled=false;st.replaceChildren(h("div",{class:"msg bad",text:"Não foi enviado: "+e.message+". Tente de novo. / Not sent, please retry."}))}}});
+  m.replaceChildren(h("div",{class:"msg",text:"Confira os serviços concluídos e as fotos. Desmarque o que não quiser aceitar agora; use Recusar se o serviço não estiver conforme. / Review the completed items and photos, untick what you do not accept now, or refuse with a reason."}),
+    ...lista,h("div",{class:"card"},h("label",{for:"nm",text:"Nome / Name"}),nm,h("label",{for:"cg",text:"Cargo / Position"}),cg,h("label",{for:"ob",text:"Ressalvas / Remarks"}),ob,
+      h("label",{text:"Assinatura / Signature"}),cv,h("button",{type:"button",text:"Limpar / Clear",onclick:lim,style:"margin-top:6px"}),
+      h("p",{class:"sub",text:"Ao confirmar, declaro que os serviços marcados foram executados e inspecionados e estão aceitos. / By confirming I declare the selected services were performed, inspected and are accepted."}),env,st));
+}
+carregar();
+</script>
+</body>
+</html>

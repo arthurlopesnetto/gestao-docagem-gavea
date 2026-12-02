@@ -1477,7 +1477,7 @@ const wlL=()=>arr("worklist").sort((a,b)=>String(a.item).localeCompare(String(b.
 function vWorklist(m){const L=wlL();const n=k=>L.filter(x=>x.status===k).length;const f=ui.wlF||"";
   m.append(el("div",{class:"notice",text:"Itens da DD Spec / work list do armador. O supervisor marca concluído com foto de antes e depois; o inspetor do armador assina o aceite em lote no celular, como no time sheet. No fim da docagem cada item tem a prova da entrega."}));
   m.append(el("div",{class:"kpis"},kpi(L.length,"Itens"),kpi(n("Em execução"),"Em execução"),kpi(n("Concluído"),"Aguardando aceite",n("Concluído")?"var(--warn)":null),kpi(n("Aceito"),"Aceitos pelo cliente","var(--ok)"),kpi(n("Recusado"),"Recusados",n("Recusado")?"var(--bad)":null),kpi(L.length?pct(n("Aceito")/L.length):"—","Aceite do escopo")));
-  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Coletar aceite do cliente ("+n("Concluído")+")",disabled:n("Concluído")?null:true,onclick:formWlAceite}),el("button",{class:"btn",text:"+ Item",onclick:()=>formWl(null)}),
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Coletar aceite do cliente ("+n("Concluído")+")",disabled:n("Concluído")?null:true,onclick:formWlAceite}),el("button",{class:"btn",text:"+ Item",onclick:()=>formWl(null)}),canAdmin()?el("button",{class:"btn",text:"Link do armador",onclick:formLinkArmador}):null,
     isPlan()||canAdmin()?el("button",{class:"btn",text:"Importar da DD Spec",onclick:formWlImport}):null,el("button",{class:"btn sm",text:"Relatório de aceites",onclick:()=>abrirHtml(wlHTML(L.filter(x=>x.status==="Aceito")))}),
     el("button",{class:"btn sm",text:"Papeletas ("+(f?f:"todos")+")",title:"Dry Dock Service Ticket, uma página por item do filtro atual",onclick:()=>abrirHtml(ticketHTML(L.filter(x=>!f||x.status===f)))})));
   m.append(el("div",{class:"chips"},[["","Todos"]].concat(WL_ST.map(s=>[s,s])).map(([k,l])=>el("button",{class:"chip","aria-pressed":f===k,text:l+(k?" ("+n(k)+")":""),onclick:()=>{ui.wlF=k;render()}}))));
@@ -1519,6 +1519,19 @@ function formWlImport(){sheet("Importar work list da DD Spec",(b,close)=>{const 
       if(!rows.length){er.textContent="Nada para importar. Cada linha precisa de item e descrição.";return}let n=0;
       for(const r of rows){const ex=wlL().find(x=>x.item===r[0]);const d=Object.assign({},ex||{status:"Pendente"},{item:r[0],descricao:r[1],qtd:r[2]?+String(r[2]).replace(",","."):(ex?ex.qtd:null),un:r[3]||(ex?ex.un:""),frente:r[4]||(ex?ex.frente:""),id:null});
         if(await save("worklist",ex?ex.id:uid("wl"),d))n++;}close();toast(n+" item(ns) importado(s).");}})));});}
+/* link público para o armador assinar a papeleta sem login (Arthur, 02/12): config.aceite_link {token, ativo}; página aceite.html + função aceite-armador */
+const aceiteURL=t=>"https://arthurlopesnetto.github.io/gestao-docagem-gavea/aceite.html?p="+encodeURIComponent(PID)+"&t="+encodeURIComponent(t);
+function formLinkArmador(){if(!canAdmin()){toast("Só gerência e coordenação geram o link.");return}const c=S.config.get("aceite_link")||{};
+  sheet("Link do armador para aceite",(b,close)=>{const novo=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("")};
+    const st=el("div",{class:"sub"});
+    b.append(el("div",{class:"sub",text:"O inspetor ou superintendente do armador abre o link no celular dele, vê os itens concluídos com fotos e assina o aceite (ou recusa com motivo). Não precisa de login no app. A página é em português e inglês."}));
+    if(c.token&&c.ativo!==false){const u=aceiteURL(c.token);b.append(el("div",{class:"notice ok",style:"word-break:break-all",text:u}),
+      el("div",{class:"row",style:"flex-wrap:wrap"},el("button",{class:"btn pri",text:"Copiar link",onclick:()=>{copyText(u);st.textContent="Link copiado. Mande por WhatsApp ou e-mail para o representante do armador."}}),
+        el("button",{class:"btn",text:"QR code",onclick:()=>qrImprimir("Aceite de serviços · "+DOC(),[{titulo:"Aceite de serviços",sub:"Representante do armador · "+PRJ().navio,url:u}],false)}),
+        el("button",{class:"btn",text:"Abrir",onclick:()=>window.open(u,"_blank","noopener")}),el("span",{class:"spacer"}),
+        el("button",{class:"btn bad",text:"Trocar o link",title:"O link antigo deixa de funcionar",onclick:async()=>{if(!confirm("Gerar um link novo? O link atual deixa de funcionar."))return;if(await save("config","aceite_link",{token:novo(),ativo:true,criado_em:new Date().toISOString(),por:ui.who})){close();formLinkArmador()}}}),
+        el("button",{class:"btn bad",text:"Desligar",onclick:async()=>{if(await save("config","aceite_link",Object.assign({},c,{ativo:false,desligado_em:new Date().toISOString(),id:null}))){close();toast("Link desligado.")}}})),st);}
+    else b.append(el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Gerar link",onclick:async()=>{if(await save("config","aceite_link",{token:novo(),ativo:true,criado_em:new Date().toISOString(),por:ui.who})){close();formLinkArmador()}}})));});}
 function formWlAceite(){const C=wlL().filter(x=>x.status==="Concluído");sheet("Aceite do cliente · work list",(b,close)=>{
   const ck=C.map(x=>{const c=el("input",{type:"checkbox",id:"wa_"+x.id});c.checked=true;return[x,c]});const nm=el("input",{id:"wa_n",placeholder:"Nome de quem assina"}),cg=el("input",{id:"wa_c",placeholder:"Cargo (inspetor, superintendente, comandante)"});
   const ob=el("input",{id:"wa_o",placeholder:"Ressalvas (opcional)"});const sp=sigPad();const er=el("div",{class:"err"});
