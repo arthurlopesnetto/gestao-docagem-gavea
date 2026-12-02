@@ -1,7 +1,7 @@
 /* Gestão de Docagens Gávea · funciona sem internet (02/12/2026).
    Página: busca na rede e guarda cópia; sem rede usa a cópia. Bibliotecas e imagens: cópia local primeiro.
    A base de dados (Supabase) não passa por aqui: quem cuida dela é a fila do próprio app. */
-const C="gx-docagem-v1";
+const C="gx-docagem-v2";
 const PRE=["./","./index.html","./acessos.js","./img/rel-logo.png","./img/rel-logo-p.jpg","./img/rel-rodape.jpg",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"];
