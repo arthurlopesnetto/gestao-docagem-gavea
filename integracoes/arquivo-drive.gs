@@ -7,7 +7,7 @@ const OBSOLETOS = "1OoXPVDyPGQsT6TlW9AYR2HPtiJKOrKBF"; // App's › 99_OBSOLETOS
 function doPost(e) {
   try {
     const p = JSON.parse(e.postData.contents);
-    const tk = PropertiesService.getScriptProperties().getProperty("TOKEN");
+    const tk = PropertiesService.getScriptProperties().getProperty("TOKEN") || (typeof TOKEN !== "undefined" ? TOKEN : "");
     if (!tk || p.token !== tk) return saida({ ok: false, erro: "token inválido" });
     let pasta = DriveApp.getFolderById(RAIZ);
     (p.pasta || []).forEach(function (n) {
