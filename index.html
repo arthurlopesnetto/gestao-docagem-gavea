@@ -4409,6 +4409,8 @@ function formCliCfg(){if(!canAdmin())return;const c=cliCfg();sheet("Painel do cl
 
 /* ===== SELETOR DE PROJETOS (Arthur, 02/12): o app atende todos os projetos da Gávea ===== */
 const PRJ_ST=["Em proposta","Ativo","Encerrado"];
+/* o que é "modelo" (vale para qualquer docagem) e vai zerado para o projeto novo; equipamentos, serviços, cronograma, áreas, pintura, PPU e custos não vão */
+const MODELO_PRJ=["sms_tipos","itp_pontos","mob_grupos","mob_itens","dk","riscos","equipes","estoque_itens","limpeza_locais"];
 function listaProjetos(){const L=[...S.projetos.entries()].map(([id,d])=>Object.assign({},d,{id}));
   if(!L.some(p=>p.id===GX.legado))L.push({id:GX.legado,navio:"Sapura Diamante",cliente:"Seagems",estaleiro:"AMRJ – Ilha das Cobras",status:"Ativo"});
   if(!L.some(p=>p.id===PID))L.push(Object.assign({id:PID,status:"Ativo"},{navio:PRJ().navio,cliente:PRJ().cliente,estaleiro:PRJ().local}));
@@ -4441,13 +4443,14 @@ function formNovoProjeto(){if(!canAdmin()){toast("Só gerência e coordenação 
   const nv=inp("np_n","","text","Ex.: Horizon Ekavi"),cl=inp("np_c","","text","Ex.: NSO"),es=inp("np_e","","text","Ex.: Renave – Niterói"),ec=inp("np_ec","","text","Ex.: Renave"),
     mo=inp("np_m","","date"),en=inp("np_en","","date"),di=inp("np_d",30,"number"),dp=inp("np_dp",20,"number"),rf=inp("np_r","","text","RFQ, contrato ou proposta"),
     st=sel("np_s",PRJ_ST,"Ativo");
-  const ckA=el("input",{type:"checkbox",id:"np_ca",checked:true}),ckE=el("input",{type:"checkbox",id:"np_ce"});
+  const ckA=el("input",{type:"checkbox",id:"np_ca",checked:true}),ckM=el("input",{type:"checkbox",id:"np_cm",checked:true}),ckE=el("input",{type:"checkbox",id:"np_ce"});
   const er=el("div",{class:"err"});
   b.append(el("div",{class:"sub",text:"O projeto novo começa com a base zerada (equipamentos, serviços, PPU, cronograma, HSEQ). As pessoas e os logins já valem para ele."}),
     field("Navio / obra *",nv),field("Cliente",cl),el("div",{class:"frow"},field("Estaleiro / local",es),field("Local (abreviado)",ec)),
     el("div",{class:"frow"},field("Mobilização",mo),field("Entrada no dique",en)),el("div",{class:"frow"},field("Dias de docagem",di),field("Dias para tratamento e pintura",dp)),
     field("Referência",rf),field("Situação",st),
     el("label",{style:"display:flex;gap:8px;align-items:center;margin-top:6px"},ckA,"Copiar do projeto aberto: acessos por área, e-mails da engenharia, regras de içamento, pintura e diesel, RACI e pasta do Drive"),
+    el("label",{style:"display:flex;gap:8px;align-items:center"},ckM,"Copiar o modelo do projeto aberto (zerado): checklists de mobilização e de docagem, tipos de documento SMS, plano de inspeção (ITP), riscos padrão, equipes, itens de estoque e locais de limpeza"),
     el("label",{style:"display:flex;gap:8px;align-items:center"},ckE,"Copiar também o cadastro de empresas e funcionários"),er,
     el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Criar e abrir",onclick:async ev=>{
       const n=nv.value.trim();if(!n){er.textContent="Informe o navio ou a obra.";nv.focus();return}
@@ -4458,6 +4461,8 @@ function formNovoProjeto(){if(!canAdmin()){toast("Só gerência e coordenação 
       const rows=[{c:"config",id:"projeto",dados:proj}];
       if(ckA.checked){["acesso","almox","engenharia","icamento","pintura","diesel","raci"].forEach(k=>{const d=S.config.get(k);if(d){const x=Object.assign({},d);delete x.id;rows.push({c:"config",id:k,dados:x})}});
         const a=S.config.get("arquivo");if(a){const x=Object.assign({},a);delete x.id;x.projeto=codArq(n,proj.estaleiro_curto,proj.entrada);rows.push({c:"config",id:"arquivo",dados:x})}}
+      if(ckM.checked){const zera={mob_itens:{status:"Pendente",prazo:"",obs:""},dk:{status:"Não iniciado",campos:{}},riscos:{status:"Aberto",criado_em:agora,criado_por:ui.who},estoque_itens:{saldo:0},equipes:{integrantes:0,supervisor:""}};
+        MODELO_PRJ.forEach(c=>S[c]&&S[c].forEach((d,k)=>{const x=Object.assign({},d,zera[c]||{});delete x.id;rows.push({c,id:k,dados:x})}));}
       if(ckE.checked)["empresas","funcionarios"].forEach(c=>S[c].forEach((d,k)=>{const x=Object.assign({},d);delete x.id;rows.push({c,id:k,dados:x})}));
       try{await GX.gravarEmProjeto(id,rows);
         if(!(await save("projetos",id,{navio:n,cliente:proj.cliente,estaleiro:proj.estaleiro,estaleiro_curto:proj.estaleiro_curto,entrada:proj.entrada,dias:proj.dias,status:st.value,criado_em:agora,criado_por:ui.who}))){ev.target.disabled=false;er.textContent="";return}
