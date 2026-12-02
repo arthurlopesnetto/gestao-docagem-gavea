@@ -259,6 +259,7 @@ body.moded .shell{padding-bottom:32px}
 
 <!-- ===== Gávea · camada Supabase (login, dados, fotos, downloads) ===== -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn("sw",e)));</script>
 <style>
 #gx-auth{position:fixed;inset:0;z-index:100;background:var(--bg,#eef1f4);display:flex;align-items:center;justify-content:center;padding:20px;font-family:var(--f-body,system-ui,sans-serif)}
 #gx-auth[hidden]{display:none!important}
@@ -274,6 +275,9 @@ body.moded .shell{padding-bottom:32px}
 #gx-auth .msg{font-size:14px;border-radius:8px;padding:9px 11px;background:var(--info-soft,#dde9f7)}
 #gx-auth .msg.bad{background:var(--bad-soft,#f9dfdc)}
 #gx-auth .msg:empty{display:none}
+#gx-off{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:90;max-width:min(560px,94vw);display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);font-family:var(--f-body,system-ui,sans-serif)}
+#gx-off.bad{background:#7a1f17;color:#fff}#gx-off.warn{background:#fff4d6;color:#4a3500;border:1px solid #e7c65a}#gx-off[hidden]{display:none}
+#gx-off button{border:0;border-radius:8px;padding:6px 12px;background:#e5661c;color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .gx-sair{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:var(--navy-fg,#fff);border-radius:8px;padding:5px 10px;min-height:32px;font-size:13px}
 </style>
 <div id="gx-auth" hidden><form class="box" id="gx-form" autocomplete="on"></form></div>
@@ -308,8 +312,49 @@ async function loadAll(){
     if(data.length<size)break;from+=size;}
   const cols=new Set([...cache.keys(),...tmp.keys(),...subs.keys()]);
   cols.forEach(c=>cache.set(c,tmp.get(c)||new Map()));
-  return cols;
+  offline=false;await salvarSnap();
+  if(filaN){try{(await OFF.all("fila")).forEach(aplicaLocal)}catch(e){}}
+  barra();return cols;
 }
+/* ---------- modo sem internet (Arthur, 02/12): no fundo do dique e nos tanques o sinal cai ----------
+   Leitura: a última base carregada fica guardada no aparelho (IndexedDB) e é usada quando não há rede.
+   Gravação: sem rede, cada set/update/delete entra numa fila local, aparece na hora para quem lançou e é enviado na ordem quando a rede volta.
+   Fotos: sem rede ficam guardadas no aparelho (id "pend:…") e sobem antes do registro que as usa. */
+const OFF=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open("gx-offline",1);
+    r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("kv");d.createObjectStore("fila",{keyPath:"k",autoIncrement:true});d.createObjectStore("fotos")};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  const st=(s,m)=>open().then(d=>d.transaction(s,m||"readonly").objectStore(s));
+  return{get:(s,k)=>st(s).then(o=>rq(o.get(k))),put:(s,v,k)=>st(s,"readwrite").then(o=>rq(k===undefined?o.put(v):o.put(v,k))),
+    del:(s,k)=>st(s,"readwrite").then(o=>rq(o.delete(k))),all:s=>st(s).then(o=>rq(o.getAll())),count:s=>st(s).then(o=>rq(o.count()))};})();
+let filaN=0,enviando=false,offline=!navigator.onLine;
+const ehRede=e=>e&&(e.code==="network"||/fetch|network|Load failed|timeout/i.test(String(e.message||e)));
+async function salvarSnap(){try{const o={};cache.forEach((m,c)=>{o[c]=Object.fromEntries(m)});await OFF.put("kv",{em:new Date().toISOString(),cols:o},"snap")}catch(e){console.warn("snap",e)}}
+async function carregarSnap(){const s=await OFF.get("kv","snap");if(!s)throw{code:"network",message:"Sem internet e sem dados guardados neste aparelho. Abra o app uma vez com internet."};
+  for(const c in s.cols)cache.set(c,new Map(Object.entries(s.cols[c])));
+  (await OFF.all("fila")).forEach(aplicaLocal);offline=true;barra();return new Set(cache.keys());}
+function aplicaLocal(op){const m=colMap(op.c);if(op.op==="set")m.set(op.id,op.data);else if(op.op==="update")m.set(op.id,Object.assign({},m.get(op.id),op.data));else m.delete(op.id);}
+async function enfileirar(op){op.em=new Date().toISOString();await OFF.put("fila",op);filaN++;aplicaLocal(op);emit(op.c);barra();}
+function trocaPend(x,fn){if(Array.isArray(x))return Promise.all(x.map(v=>trocaPend(v,fn)));if(x&&typeof x==="object"){if(typeof x.id==="string"&&x.id.startsWith("pend:"))return fn(x);return Promise.all(Object.keys(x).map(k=>trocaPend(x[k],fn)));}return Promise.resolve();}
+async function subirPend(obj){await trocaPend(obj,async f=>{const k=f.id.slice(5);const b=await OFF.get("fotos",k);if(!b){f.id="";return}const r=await uploadRemoto(b);f.id=r.id;f.url=r.url;await OFF.del("fotos",k);});}
+async function opRemota(op){if(op.data)await subirPend(op.data);
+  if(op.op==="set"){const{error}=await sb.from("app_docs").upsert({colecao:op.c,doc_id:op.id,dados:op.data});if(error)throw mapErr(error);}
+  else if(op.op==="update"){const{error}=await sb.rpc("app_doc_merge",{p_colecao:op.c,p_doc_id:op.id,p_patch:op.data});if(error)throw mapErr(error);}
+  else{const{error}=await sb.from("app_docs").delete().match({colecao:op.c,doc_id:op.id});if(error)throw mapErr(error);}}
+async function enviarFila(){if(enviando||!navigator.onLine||!logado)return;enviando=true;let falhas=0;
+  try{const L=(await OFF.all("fila")).sort((a,b)=>a.k-b.k);
+    for(const op of L){try{await opRemota(op);await OFF.del("fila",op.k)}catch(e){if(ehRede(e)){offline=true;break}console.warn("fila: descartado",op,e);falhas++;await OFF.put("kv",Object.assign({erro:String(e.message||e)},op),"falha_"+op.k);await OFF.del("fila",op.k)}}
+    filaN=await OFF.count("fila");if(!filaN){offline=false;await refresh();}
+    if(falhas)alert(falhas+" lançamento(s) feitos sem internet não foram aceitos pela base (sem permissão ou dado inválido). Avise a coordenação.");
+  }finally{enviando=false;barra();}}
+function barra(){let b=document.getElementById("gx-off");if(!b){b=document.createElement("div");b.id="gx-off";b.setAttribute("role","status");document.body.append(b);
+    b.addEventListener("click",e=>{if(e.target.tagName==="BUTTON")enviarFila()});}
+  const sem=!navigator.onLine||offline;b.hidden=!sem&&!filaN;
+  b.className=sem?"bad":"warn";b.innerHTML="";const t=document.createElement("span");
+  t.textContent=sem?"Sem internet: o que você lançar fica guardado neste aparelho"+(filaN?" ("+filaN+" aguardando envio)":"")+" e é enviado quando a rede voltar.":filaN+" lançamento(s) feitos sem internet aguardando envio.";b.append(t);
+  if(!sem&&filaN){const k=document.createElement("button");k.type="button";k.textContent="Enviar agora";b.append(k);}}
+window.addEventListener("online",()=>{offline=false;barra();enviarFila()});window.addEventListener("offline",()=>{offline=true;barra()});
+setInterval(()=>{if(filaN&&navigator.onLine)enviarFila()},30000);
 async function refresh(){try{const cols=await loadAll();cols.forEach(emit)}catch(e){console.warn("refresh",e)}}
 function startRealtime(){
   let primeira=true;
@@ -326,20 +371,25 @@ const db={collection(c){return{
     loadP.then(()=>cb(snapOf(c))).catch(e=>{if(err)err(mapErr(e))});
     return()=>{const l=subs.get(c)||[];const i=l.indexOf(s);if(i>=0)l.splice(i,1)}},
   doc(id){return{
-    async set(data){const row={colecao:c,doc_id:id,dados:data};
-      const q=logado?sb.from("app_docs").upsert(row):sb.from("app_docs").insert(row);
-      const{error}=await q;if(error)throw mapErr(error);if(logado){colMap(c).set(id,data);emit(c)}},
-    async update(data){const{data:r,error}=await sb.rpc("app_doc_merge",{p_colecao:c,p_doc_id:id,p_patch:data});
-      if(error)throw mapErr(error);colMap(c).set(id,r||Object.assign({},colMap(c).get(id),data));emit(c)},
-    async delete(){const{error}=await sb.from("app_docs").delete().match({colecao:c,doc_id:id});
-      if(error)throw mapErr(error);colMap(c).delete(id);emit(c)}
+    async set(data){const op={op:"set",c,id,data};if(logado&&(filaN||!navigator.onLine||offline)){await enfileirar(op);enviarFila();return}
+      const row={colecao:c,doc_id:id,dados:data};const q=logado?sb.from("app_docs").upsert(row):sb.from("app_docs").insert(row);
+      let error;try{({error}=await q)}catch(e){error=e}if(error){const e2=mapErr(error);if(logado&&ehRede(e2)){offline=true;await enfileirar(op);return}throw e2}if(logado){colMap(c).set(id,data);emit(c)}},
+    async update(data){const op={op:"update",c,id,data};if(logado&&(filaN||!navigator.onLine||offline)){await enfileirar(op);enviarFila();return}
+      let r,error;try{({data:r,error}=await sb.rpc("app_doc_merge",{p_colecao:c,p_doc_id:id,p_patch:data}))}catch(e){error=e}
+      if(error){const e2=mapErr(error);if(ehRede(e2)){offline=true;await enfileirar(op);return}throw e2}colMap(c).set(id,r||Object.assign({},colMap(c).get(id),data));emit(c)},
+    async delete(){const op={op:"delete",c,id};if(logado&&(filaN||!navigator.onLine||offline)){await enfileirar(op);enviarFila();return}
+      let error;try{({error}=await sb.from("app_docs").delete().match({colecao:c,doc_id:id}))}catch(e){error=e}
+      if(error){const e2=mapErr(error);if(ehRede(e2)){offline=true;await enfileirar(op);return}throw e2}colMap(c).delete(id);emit(c)}
   }}}}};
-const assets={async upload(blob){
+async function fotoPend(blob){const k=Date.now().toString(36)+Math.random().toString(36).slice(2,8);await OFF.put("fotos",blob,k);
+  const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});return{id:"pend:"+k,url};}
+const assets={async upload(blob){if(!navigator.onLine||offline)return fotoPend(blob);try{return await uploadRemoto(blob)}catch(e){if(ehRede(mapErr(e))){offline=true;barra();return fotoPend(blob)}throw e}}};
+async function uploadRemoto(blob){{
   const ext=(blob.type&&blob.type.split("/")[1]||"bin").replace(/[^a-z0-9]/gi,"").slice(0,5)||"bin";
   const path=new Date().toISOString().slice(0,7)+"/"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"."+ext;
   const{error}=await sb.storage.from(BUCKET).upload(path,blob,{contentType:blob.type||"application/octet-stream",upsert:false});
   if(error)throw mapErr(error);
-  return{id:path,url:sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl};}};
+  return{id:path,url:sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl};}}
 const downloads={async save({filename,data}){
   const b=data instanceof Blob?data:new Blob([data],{type:typeof data==="string"?"text/plain;charset=utf-8":"application/octet-stream"});
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=filename||"arquivo";document.body.append(a);a.click();a.remove();
@@ -393,8 +443,11 @@ async function sair(){try{await sb.auth.signOut()}catch(e){}try{localStorage.rem
 /* ---------- partida do app ---------- */
 let rodando=false;
 function rodarApp(){
+  if(!document.getElementById("app-src")){document.addEventListener("DOMContentLoaded",rodarApp,{once:true});return}
   if(rodando)return;rodando=true;
-  loadP=loadAll();if(logado)startRealtime();
+  loadP=(async()=>{try{filaN=await OFF.count("fila")}catch(e){}if(filaN&&navigator.onLine)await enviarFila();
+    try{return await loadAll()}catch(e){if(ehRede(e)||!navigator.onLine)return carregarSnap();throw e}})();
+  if(logado)startRealtime();
   const s=document.createElement("script");s.textContent=document.getElementById("app-src").textContent;document.body.append(s);
 }
 function ajustarCabecalho(p){
@@ -428,7 +481,9 @@ async function iniciar(){
     telaLogin();return;
   }
   if(fluxoSenha&&!iniciar._senhaOk){iniciar._senhaOk=true;telaSenha(fluxoSenha);return}
-  const{data:p,error}=await sb.from("perfis").select("nome,email,papel,ativo,pessoa_id").eq("id",session.user.id).maybeSingle();
+  let{data:p,error}=await sb.from("perfis").select("nome,email,papel,ativo,pessoa_id").eq("id",session.user.id).maybeSingle();
+  if(error&&ehRede(mapErr(error))){try{p=JSON.parse(localStorage.getItem("gx_perfil")||"null");error=null}catch(e){}}
+  if(p&&!error){try{localStorage.setItem("gx_perfil",JSON.stringify(p))}catch(e){}}
   if(error||!p){telaLogin("Não encontramos seu cadastro. Fale com a coordenação.");await sb.auth.signOut();return}
   if(!p.ativo){telaBloqueado(p.nome);return}
   window.__gx.perfil=p;logado=true;
@@ -465,7 +520,7 @@ function toast(msg){const t=el("div",{class:"toast",role:"status",text:msg});doc
 function uid(p){return p+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
 /* ---------- state ---------- */
-const COLS=["config","pessoas","equipamentos","horas_equip","manobras","estoque_itens","estoque_mov","limpeza_locais","limpeza_checks","areas","registros","relatorios","chamados_manut","ppu_itens","medicoes","guindastes","pos_guindaste","pontos","requisicoes_almox","refeitorio_dia","diesel_abast","diesel_receb","diesel_equipe","equipes","os_equipe","fac_chamados","cronograma","cron_avanco","pint_dia","pintores","zonas","empresas","funcionarios","sms_tipos","sms_docs","sms_emails","sms_envios","pint_sistema","mob_grupos","mob_itens","vors","efetivo","pts","insp_pint","ncs","obs_cards","clima_prev","sms_ia","alertas","cautelas","servicos","producao","hist_plano","custo_mo","contratos","custo_lanc","paradas","timesheets","restricoes","acoes","reunioes","riscos","rfis","documentos","licoes","punch","desmob_itens","achados","itp_pontos","itp_reg","rel_excecao","pesquisa_cliente","fin_cfg","eq_mob","eq_checks"];
+const COLS=["config","pessoas","equipamentos","horas_equip","manobras","estoque_itens","estoque_mov","limpeza_locais","limpeza_checks","areas","registros","relatorios","chamados_manut","ppu_itens","medicoes","guindastes","pos_guindaste","pontos","requisicoes_almox","refeitorio_dia","diesel_abast","diesel_receb","diesel_equipe","equipes","os_equipe","fac_chamados","cronograma","cron_avanco","pint_dia","pintores","zonas","empresas","funcionarios","sms_tipos","sms_docs","sms_emails","sms_envios","pint_sistema","mob_grupos","mob_itens","vors","efetivo","pts","insp_pint","ncs","obs_cards","clima_prev","sms_ia","alertas","cautelas","servicos","producao","hist_plano","custo_mo","contratos","custo_lanc","paradas","timesheets","restricoes","acoes","reunioes","riscos","rfis","documentos","licoes","punch","desmob_itens","achados","itp_pontos","itp_reg","rel_excecao","pesquisa_cliente","fin_cfg","eq_mob","eq_checks","worklist","pint_consumo","catraca_ev","residuos","fin_faturas","arquivo_log"];
 const S={}; COLS.forEach(c=>S[c]=new Map());
 let db=null, assets=null, loaded=false;
 const ui={tab:ls.get("tab")||"painel", date:todayISO(), turno:"Dia", who:ls.get("who")||"", frente:ls.get("frente")||"Pintura", eqView:"turno", fac:"estoque", manView:"prog", mode:"", planDias:3, gSel:"", mapLabels:false, estCat:"Limpeza", planV:"macro", planAtv:"", recAtv:"", sim:null, smsV:"func", smsEmp:"", smsQ:"", smsEnv:null};
@@ -1102,13 +1157,15 @@ function formEqCad(e){if(!canCad()){toast("Só o Planejamento e a coordenação 
     const ce=el("input",{id:"ec_ce",value:e?e.certificado||"":""}),cv=el("input",{id:"ec_cv",type:"date",value:e?e.cert_venc||"":""}),pp=el("input",{id:"ec_pp",value:e?e.item_ppu||"":""});
     const aw=sel("ec_aw",[["1","No award (cobra 24 h/dia)"],["0","Fora do award"]],e&&e.award===false?"0":"1");const mk=sel("ec_mk",[["","Automático pelo tipo"]].concat(Object.keys(CK_MOD).map(k=>[k,CK_MOD[k].nome])),e?e.ck_modelo||"":"");
     const od=el("input",{id:"ec_o",type:"number",value:e?e.ordem||"":(Math.max(0,...arr("equipamentos").map(x=>+x.ordem||0))+1)});const er=el("div",{class:"err"});
+    const tv=el("input",{id:"ec_tv",type:"number",step:"0.01",value:e&&e.tarifa?e.tarifa.valor:"",placeholder:"R$"}),tf=sel("ec_tf",["Diária","Mensal","Hora"],e&&e.tarifa?e.tarifa.forma:"Diária"),td=el("input",{type:"checkbox",id:"ec_td"});td.checked=!(e&&e.tarifa&&e.tarifa.desconta_manut===false);
     b.append(el("div",{class:"frow"},field("Código",co),field("Tipo",tp)),dl,field("Descrição",de),el("div",{class:"frow"},field("Fornecedor / locadora",fo),field("Item da PPU",pp)),
       el("div",{class:"frow"},field("Marca",ma),field("Modelo",mo),field("Tag / placa / série",tg)),el("div",{class:"frow"},field("Nº do certificado",ce),field("Validade do certificado",cv)),
-      el("div",{class:"frow"},field("Cobrança",aw),field("Modelo de checklist",mk),field("Ordem",od)),er,
+      el("div",{class:"frow"},field("Cobrança",aw),field("Modelo de checklist",mk),field("Ordem",od)),
+      el("h4",{text:"Tarifa de locação"}),el("div",{class:"frow"},field("Valor (R$)",tv),field("Por",tf)),el("label",{for:"ec_td",class:"row"},td,"O contrato desconta as horas em manutenção"),er,
       el("div",{class:"row"},e?el("button",{class:"btn sm bad",text:"Desativar",onclick:async()=>{if(confirm("Desativar "+e.codigo+"? Ele some das listas, mas o histórico fica guardado.")&&await patch("equipamentos",e.id,{ativo:false})){close();toast("Equipamento desativado.")}}}):null,el("span",{class:"spacer"}),
         el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{if(!co.value.trim()||!tp.value.trim()||!de.value.trim()){er.textContent="Preencha código, tipo e descrição.";return}
           if(arr("equipamentos").some(x=>x.codigo.toLowerCase()===co.value.trim().toLowerCase()&&(!e||x.id!==e.id))){er.textContent="Já existe um equipamento com esse código.";return}
-          const d=Object.assign({},e||{},{codigo:co.value.trim(),descricao:de.value.trim(),tipo:tp.value.trim(),fornecedor:fo.value.trim(),marca:ma.value.trim(),modelo:mo.value.trim(),tag:tg.value.trim(),certificado:ce.value.trim(),cert_venc:cv.value,item_ppu:pp.value.trim(),award:aw.value==="1",ck_modelo:mk.value,ordem:+od.value||0,id:null});
+          const d=Object.assign({},e||{},{codigo:co.value.trim(),descricao:de.value.trim(),tipo:tp.value.trim(),fornecedor:fo.value.trim(),marca:ma.value.trim(),modelo:mo.value.trim(),tag:tg.value.trim(),certificado:ce.value.trim(),cert_venc:cv.value,item_ppu:pp.value.trim(),award:aw.value==="1",ck_modelo:mk.value,ordem:+od.value||0,tarifa:tv.value===""?null:{valor:+tv.value,forma:tf.value,desconta_manut:td.checked},id:null});
           if(await save("equipamentos",e?e.id:uid("eq"),d)){close();toast("Equipamento salvo.")}}})));});}
 
 /* ---------- ficha ---------- */
@@ -1121,7 +1178,8 @@ function fichaEq(e){const r=eqResumo(e);const st=eqMobSt(e);
       el("div",{class:"kpis"},kpi(r.m.chegada?fmtDate(r.m.chegada):"—","Chegada"),kpi(r.m.entrega?fmtDate(r.m.entrega):st==="mob"?"no projeto":"—","Entrega"),kpi(r.dias||"—","Dias mobilizado"),
         kpi(nf.format(r.cont),"Horas contabilizadas"),kpi(r.trab!=null?nf.format(r.trab):"—","Horas trabalhadas (horímetro)"),kpi(nf.format(r.dz)+" L","Diesel consumido"),
         kpi(r.lph?nf.format(r.lph):"—","Litros por hora"),kpi(nf.format(r.man),"Horas em manutenção","var(--c-man)"),kpi(nf.format(r.cli),"Parada do cliente","var(--c-cli)"),
-        kpi(r.ocioso!=null?nf.format(r.ocioso):"—","Horas sem uso"),kpi(r.diarios+"/"+(r.diasMob||"—"),"Checklists diários"),kpi(r.ncs,"Checklists com NC",r.ncs?"var(--bad)":null)),
+        kpi(r.ocioso!=null?nf.format(r.ocioso):"—","Horas sem uso"),kpi(r.diarios+"/"+(r.diasMob||"—"),"Checklists diários"),kpi(r.ncs,"Checklists com NC",r.ncs?"var(--bad)":null),
+        ...(()=>{const c=eqCusto(e);return c?[kpi(brlC(c.dia),"Custo por dia"),kpi(brlC(c.tot),"Custo acumulado"),kpi(brlC(c.ocioso),"Pago sem uso",c.ocioso?"var(--warn)":null)]:[]})()),
       el("div",{class:"sub",text:"Horas contabilizadas = período mobilizado − manutenção. Horas sem uso = contabilizadas − trabalhadas − parada do cliente. Horímetro vem da chegada, dos checklists diários, dos abastecimentos e da entrega."}),
       el("div",{class:"row"},canCad()?el("button",{class:"btn sm",text:"Editar cadastro",onclick:()=>{close();formEqCad(e)}}):null,
         st!=="nao"?el("button",{class:"btn sm",text:"Relatório de recebimento",onclick:()=>abrirRel({tipo:"recebimento",ids:[e.id]})}):null,
@@ -1136,6 +1194,7 @@ function fichaEq(e){const r=eqResumo(e);const st=eqMobSt(e);
 function eqCtlView(m){const eqs=eqVis();const R=eqs.map(e=>[e,eqResumo(e),eqMobSt(e)]);const mob=R.filter(x=>x[2]==="mob"),des=R.filter(x=>x[2]==="desmob"),nao=R.filter(x=>x[2]==="nao");
   m.append(el("div",{class:"kpis"},kpi(mob.length,"Mobilizados"),kpi(nao.length,"Aguardando chegada"),kpi(des.length,"Devolvidos"),kpi(nf.format(R.reduce((s,x)=>s+x[1].dz,0))+" L","Diesel no período"),kpi(nf.format(R.reduce((s,x)=>s+x[1].man,0))+" h","Horas de manutenção","var(--c-man)"),
     kpi(mob.filter(x=>!ckOf(x[0].id,"liberacao").length).length,"Sem liberação para uso",mob.some(x=>!ckOf(x[0].id,"liberacao").length)?"var(--warn)":null)));
+  eqCustoCard(m);
   m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Gerar relatório",onclick:formRel}),el("button",{class:"btn",text:"Etiquetas QR",onclick:formQrEquip}),el("button",{class:"btn",text:"QR dos links de campo",onclick:()=>qrLinks(["checklist","mobilizacao","diesel","nc"])}),canCad()?el("button",{class:"btn",text:"Novo equipamento",onclick:()=>formEqCad(null)}):null,el("span",{class:"spacer"}),el("span",{class:"sub",text:"Toque no código para abrir a ficha."})));
   const tb=el("table",{},el("thead",{},el("tr",{},["Código","Tipo","Fornecedor","Situação","Chegada","Entrega","Dias","Horímetro","H trab.","Diesel L","Manut. h","Cliente h","Diários","NC","Receb.","Liber.","Envio"].map((h,i)=>el("th",{class:i>5&&i<14?"r":null,text:h})))));
   const pil=(ok,t)=>el("span",{class:"pill "+(ok?"p-ok":"p-mute"),text:ok?"✓":t||"—"});
@@ -1242,7 +1301,7 @@ function relHTML(o){const P=PRJ(),C=cfg();const U=f=>new URL(f,location.href).hr
     '.ass{margin-top:3mm}.ass td{width:50%;text-align:center;font-size:9pt;padding:6mm 4mm 0}.ass td span{display:block;border-top:1px solid #333;margin-top:1mm;padding-top:1mm;font-size:8pt}'+
     '.cmp td,.cmp th{border:1px solid #333;padding:1.2mm 2mm;font-size:9pt;text-align:left}.cmp th{background:#dfe6ee}.concl{font-size:10pt;padding:2.5mm;border-radius:2mm}.concl.ok{background:#dcf2e5}.concl.bad{background:#fde2df}'+
     '@media print{body{background:#fff}.bar{display:none}.pg{margin:0}}';
-  return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escH(tit+" · "+P.navio)+'</title><style>'+css+'</style></head><body><div class="bar"><b style="flex:1">'+escH(tit)+'</b><span>Para salvar em PDF: Imprimir › Salvar como PDF</span><button onclick="print()">Imprimir / PDF</button></div>'+capa+body+'</body></html>';}
+  return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escH(tit+" · "+P.navio)+'</title><style>'+css+'</style></head><body><div class="bar"><b style="flex:1">'+escH(tit)+'</b><span>Para salvar em PDF: Imprimir › Salvar como PDF</span><button onclick="print()">Imprimir / PDF</button></div>'+(o.semCapa?"":capa)+body+'</body></html>';}
 /* ---------- links de campo (Arthur, 01/12): recebimento/devolução e checklist de turno, como o link do diesel ---------- */
 function eqStCard(e){const st=eqMobSt(e);const mb=mobOf(e.id)||{};
   return el("div",{class:"row"},el("b",{style:"font-size:18px",text:e.codigo}),el("span",{class:"spacer"}),el("span",{class:"pill "+(st==="mob"?"p-ok":st==="desmob"?"p-info":"p-mute"),text:st==="mob"?"mobilizado desde "+fmtDate(mb.chegada):st==="desmob"?"devolvido em "+fmtDate(mb.entrega):"aguardando chegada"}));}
@@ -1280,7 +1339,7 @@ const LINKS_CAMPO=()=>[["checklist","Checklist de turno dos equipamentos","Opera
   ["solicitar","Solicitar manobra","Para cliente, fornecedores e terceiros pedirem uma movimentação de carga."],["executada","Manobra executada fora da programação","Time interno lança manobra feita fora da programação."],
   ["rigger","App do rigger","Manobras do turno com concluído, não concluído, cancelado ou adiado."],["planilha","Planilha da programação","Programação de manobras só para leitura."],
   ["rotinas","Rotina de facilities","Checklists de limpeza e organização com foto."],["diesel","Abastecimento de diesel","Lançamento de cada abastecimento com foto da bomba e do horímetro."],
-  ["nc","Registrar não conformidade","Qualquer pessoa registra uma não conformidade com foto; o SMS trata e abre a NC."],["obs","Cartão de observação","Ato inseguro, condição insegura, quase acidente, boa prática."]];
+  ["extra","Serviço fora do escopo","Supervisor registra com foto o que está fora da PPU; vira VOR para o planejamento orçar."],["nc","Registrar não conformidade","Qualquer pessoa registra uma não conformidade com foto; o SMS trata e abre a NC."],["obs","Cartão de observação","Ato inseguro, condição insegura, quase acidente, boa prática."]];
 async function qrData(url,size){const Q=await loadQR();const d=document.createElement("div");new Q(d,{text:url,width:size,height:size,correctLevel:Q.CorrectLevel.M});const c=d.querySelector("canvas");return c?c.toDataURL("image/png"):((d.querySelector("img")||{}).src||"");}
 async function qrImprimir(titulo,items,etiqueta){const w=window.open("","_blank");if(!w){toast("Libere as janelas pop-up deste site para imprimir.");return}
   w.document.write('<p style="font-family:sans-serif;padding:20px">Gerando QR codes…</p>');
@@ -1302,6 +1361,284 @@ function formQrEquip(){sheet("QR codes dos equipamentos",(b,close)=>{const eqs=e
       qrImprimir("Etiquetas QR · equipamentos",ids.map(id=>S.equipamentos.get(id)).map(e=>({titulo:e.codigo,sub:e.descricao+(e.fornecedor?" · "+e.fornecedor:""),url:APP_URL+"#checklist/"+encodeURIComponent(e.id)})),true)}})));});}
 function qrLinks(keys){const L=LINKS_CAMPO().filter(x=>!keys||keys.includes(x[0]));qrImprimir("QR codes dos links · "+DOC(),L.map(([k,t,d])=>({titulo:t,sub:d,url:APP_URL+"#"+k})),false);}
 const craneMob=g=>{const e=g&&g.equip_id&&S.equipamentos.get(g.equip_id);return !!e&&eqMobSt(e)==="mob"};
+/* ===== v23 (Arthur, 02/12): work list com aceite, extra de campo, rendimento de tinta, catraca Face ID, indicadores de SMS,
+   custo dos equipamentos, conferência de faturas, resíduos e arquivo ISO no Drive ===== */
+function sigPad(W,H){W=W||600;H=H||180;const cv=el("canvas",{width:W,height:H,style:"width:100%;height:"+Math.round(H*.8)+"px;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none",role:"img","aria-label":"Área de assinatura"});
+  const cx=cv.getContext("2d");const lim=()=>{cx.fillStyle="#fff";cx.fillRect(0,0,W,H);cx.strokeStyle="#111";cx.lineWidth=3;cx.lineCap="round";tem=false};let drw=false,tem=false;lim();
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+  cv.addEventListener("pointerdown",e=>{drw=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y)});cv.addEventListener("pointermove",e=>{if(!drw)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke();tem=true});
+  ["pointerup","pointercancel"].forEach(k=>cv.addEventListener(k,()=>drw=false));
+  return{node:el("div",{},cv,el("button",{class:"btn sm",type:"button",text:"Limpar assinatura",onclick:lim})),vazio:()=>!tem,
+    salvar:async()=>{const bl=await new Promise(r=>cv.toBlob(r,"image/png"));if(assets){const r=await assets.upload(bl);return{id:r.id,url:r.url}}return{id:"",url:cv.toDataURL("image/png")}}};}
+
+/* ---------- 1. WORK LIST DA DD SPEC COM ACEITE DO CLIENTE ----------
+   worklist {item, descricao, frente, zona, qtd, un, ts_ref, status Pendente|Em execução|Concluído|Aceito|Recusado, fotos_antes[], fotos_depois[], concluido_em, concluido_por,
+             aceite{nome,cargo,assin,em,lote,obs}, recusa{motivo,em}} · aceite em lote, como o time sheet, mas por item do escopo do armador. */
+const WL_ST=["Pendente","Em execução","Concluído","Aceito","Recusado"];const WL_PILL={"Pendente":"p-mute","Em execução":"p-acc","Concluído":"p-warn","Aceito":"p-ok","Recusado":"p-bad"};
+const wlL=()=>arr("worklist").sort((a,b)=>String(a.item).localeCompare(String(b.item),"pt",{numeric:true}));
+function vWorklist(m){const L=wlL();const n=k=>L.filter(x=>x.status===k).length;const f=ui.wlF||"";
+  m.append(el("div",{class:"notice",text:"Itens da DD Spec / work list do armador. O supervisor marca concluído com foto de antes e depois; o inspetor do armador assina o aceite em lote no celular, como no time sheet. No fim da docagem cada item tem a prova da entrega."}));
+  m.append(el("div",{class:"kpis"},kpi(L.length,"Itens"),kpi(n("Em execução"),"Em execução"),kpi(n("Concluído"),"Aguardando aceite",n("Concluído")?"var(--warn)":null),kpi(n("Aceito"),"Aceitos pelo cliente","var(--ok)"),kpi(n("Recusado"),"Recusados",n("Recusado")?"var(--bad)":null),kpi(L.length?pct(n("Aceito")/L.length):"—","Aceite do escopo")));
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Coletar aceite do cliente ("+n("Concluído")+")",disabled:n("Concluído")?null:true,onclick:formWlAceite}),el("button",{class:"btn",text:"+ Item",onclick:()=>formWl(null)}),
+    isPlan()||canAdmin()?el("button",{class:"btn",text:"Importar da DD Spec",onclick:formWlImport}):null,el("button",{class:"btn sm",text:"Relatório de aceites",onclick:()=>abrirHtml(wlHTML(L.filter(x=>x.status==="Aceito")))})));
+  m.append(el("div",{class:"chips"},[["","Todos"]].concat(WL_ST.map(s=>[s,s])).map(([k,l])=>el("button",{class:"chip","aria-pressed":f===k,text:l+(k?" ("+n(k)+")":""),onclick:()=>{ui.wlF=k;render()}}))));
+  const V=L.filter(x=>!f||x.status===f);
+  m.append(el("div",{class:"card"},V.length?el("div",{class:"list"},V.map(x=>el("div",{class:"li",style:"cursor:pointer;flex-wrap:wrap",onclick:()=>formWl(x)},el("span",{class:"mono",text:x.item}),
+    el("div",{class:"main",style:"min-width:200px"},el("div",{class:"t",text:x.descricao}),el("div",{class:"s",text:[x.frente,x.zona,x.qtd?nf.format(x.qtd)+" "+(x.un||""):"",x.aceite?"aceite "+x.aceite.nome+" em "+fmtDate(x.aceite.em.slice(0,10)):""].filter(Boolean).join(" · ")})),
+    el("span",{class:"pill "+(WL_PILL[x.status]||"p-mute"),text:x.status})))):el("div",{class:"empty",text:L.length?"Nada neste filtro.":"Nenhum item ainda. Importe a work list da DD Spec (copiar e colar do Excel) ou cadastre item a item."})));}
+function formWl(x){if(!needWho())return;sheet(x?"Item "+x.item:"Novo item da work list",(b,close)=>{
+  const it=el("input",{id:"wl_i",value:x?x.item:"",placeholder:"Ex.: 2.3.1"}),ds=el("textarea",{id:"wl_d",placeholder:"Descrição conforme a DD Spec"});ds.value=x?x.descricao:"";
+  const fr=sel("wl_f",[""].concat(FRENTES),x?x.frente||"":""),zn=el("input",{id:"wl_z",value:x?x.zona||"":"",placeholder:"Local / zona"}),qt=el("input",{id:"wl_q",type:"number",step:"0.01",value:x&&x.qtd!=null?x.qtd:""}),un=el("input",{id:"wl_u",value:x?x.un||"":"",placeholder:"m², un, m"});
+  const st=sel("wl_s",WL_ST.filter(s=>s!=="Aceito"||x&&x.status==="Aceito"),x?x.status:"Pendente");const fa=el("input",{type:"file",accept:"image/*",capture:"environment",multiple:true,id:"wl_fa"}),fd=el("input",{type:"file",accept:"image/*",capture:"environment",multiple:true,id:"wl_fd"});
+  const ob=el("textarea",{id:"wl_o",placeholder:"Observações"});ob.value=x?x.obs||"":"";const stx=el("div",{class:"sub"}),er=el("div",{class:"err"});
+  b.append(el("div",{class:"frow"},field("Item da spec",it),field("Frente",fr)),field("Descrição",ds),el("div",{class:"frow"},field("Local",zn),field("Quantidade",qt),field("Unidade",un)),field("Situação",st),
+    el("h4",{text:"Fotos antes"}),thumbs(x&&x.fotos_antes),fa,el("h4",{text:"Fotos depois (obrigatório para concluir)"}),thumbs(x&&x.fotos_depois),fd,field("Observações",ob),
+    x&&x.aceite?el("div",{class:"notice ok"},el("b",{text:"Aceito por "+x.aceite.nome+" ("+x.aceite.cargo+") em "+new Date(x.aceite.em).toLocaleString("pt-BR")+". "}),x.aceite.obs||""):null,
+    x&&x.recusa?el("div",{class:"notice bad",text:"Recusado: "+x.recusa.motivo}):null,stx,er,
+    el("div",{class:"row"},x&&(isPlan()||canAdmin())?el("button",{class:"btn sm bad",text:"Excluir",onclick:async()=>{if(confirm("Excluir o item "+x.item+"?")&&await remove("worklist",x.id)){close();toast("Item excluído.")}}}):null,el("span",{class:"spacer"}),
+      el("button",{class:"btn pri",text:"Salvar",onclick:async ev=>{const btn=ev.currentTarget;if(!it.value.trim()||!ds.value.trim()){er.textContent="Informe item e descrição.";return}
+        if(st.value==="Concluído"&&!(x&&(x.fotos_depois||[]).length)&&!fd.files.length){er.textContent="Para concluir, tire ao menos uma foto do serviço pronto.";return}
+        btn.disabled=true;const A=fa.files.length?await uploadPhotos([...fa.files],stx):[],D=fd.files.length?await uploadPhotos([...fd.files],stx):[];
+        const d=Object.assign({},x||{},{item:it.value.trim(),descricao:ds.value.trim(),frente:fr.value,zona:zn.value.trim(),qtd:qt.value===""?null:+qt.value,un:un.value.trim(),status:st.value,obs:ob.value.trim(),
+          fotos_antes:((x&&x.fotos_antes)||[]).concat(A),fotos_depois:((x&&x.fotos_depois)||[]).concat(D),id:null});
+        if(st.value==="Concluído"&&!(x&&x.concluido_em)){d.concluido_em=new Date().toISOString();d.concluido_por=ui.who}if(st.value!=="Recusado")delete d.recusa;
+        if(await save("worklist",x?x.id:uid("wl"),d)){close();toast("Item salvo.")}else btn.disabled=false;}})));});}
+function formWlImport(){sheet("Importar work list da DD Spec",(b,close)=>{const ta=el("textarea",{id:"wli",rows:10,placeholder:"Cole do Excel: Item · Descrição · Quantidade · Unidade · Frente (uma linha por item)"});const er=el("div",{class:"err"});
+  b.append(el("div",{class:"sub",text:"Copie as colunas da planilha da DD Spec e cole aqui. Itens com o mesmo número são atualizados (descrição, quantidade), sem perder fotos nem aceites."}),ta,er,
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Importar",onclick:async()=>{const rows=ta.value.split(/\r?\n/).map(l=>l.split(/\t|;/).map(c=>c.trim())).filter(r=>r[0]&&r[1]);
+      if(!rows.length){er.textContent="Nada para importar. Cada linha precisa de item e descrição.";return}let n=0;
+      for(const r of rows){const ex=wlL().find(x=>x.item===r[0]);const d=Object.assign({},ex||{status:"Pendente"},{item:r[0],descricao:r[1],qtd:r[2]?+String(r[2]).replace(",","."):(ex?ex.qtd:null),un:r[3]||(ex?ex.un:""),frente:r[4]||(ex?ex.frente:""),id:null});
+        if(await save("worklist",ex?ex.id:uid("wl"),d))n++;}close();toast(n+" item(ns) importado(s).");}})));});}
+function formWlAceite(){const C=wlL().filter(x=>x.status==="Concluído");sheet("Aceite do cliente · work list",(b,close)=>{
+  const ck=C.map(x=>{const c=el("input",{type:"checkbox",id:"wa_"+x.id});c.checked=true;return[x,c]});const nm=el("input",{id:"wa_n",placeholder:"Nome de quem assina"}),cg=el("input",{id:"wa_c",placeholder:"Cargo (inspetor, superintendente, comandante)"});
+  const ob=el("input",{id:"wa_o",placeholder:"Ressalvas (opcional)"});const sp=sigPad();const er=el("div",{class:"err"});
+  b.append(el("div",{class:"sub",text:"Mostre os itens e as fotos ao representante do armador. Desmarque o que ele não aceitar agora (fica como concluído); use \"Recusar\" no item se ele recusar."}),
+    el("div",{class:"checks"},ck.map(([x,c])=>el("label",{for:c.id},c,x.item+" · "+x.descricao))),field("Nome",nm),field("Cargo",cg),field("Ressalvas",ob),sp.node,er,
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Confirmar aceite",onclick:async ev=>{const btn=ev.currentTarget;const sel_=ck.filter(([x,c])=>c.checked).map(([x])=>x);
+      if(!sel_.length){er.textContent="Marque ao menos um item.";return}if(!nm.value.trim()||!cg.value.trim()){er.textContent="Informe nome e cargo.";return}if(sp.vazio()){er.textContent="Falta a assinatura.";return}
+      btn.disabled=true;const img=await sp.salvar();const lote=uid("ac");const em=new Date().toISOString();
+      for(const x of sel_)await patch("worklist",x.id,{status:"Aceito",aceite:{nome:nm.value.trim(),cargo:cg.value.trim(),assin:img,em,lote,obs:ob.value.trim(),por:ui.who}});
+      close();toast(sel_.length+" item(ns) aceito(s).");}})));});}
+function abrirHtml(h){const w=window.open("","_blank");if(!w){toast("Libere as janelas pop-up deste site.");return}w.document.open();w.document.write(h);w.document.close();}
+function wlHTML(L,tit){const P=PRJ();const U=f=>new URL(f,location.href).href;const lotes={};L.forEach(x=>{const k=(x.aceite&&x.aceite.lote)||"-";(lotes[k]=lotes[k]||[]).push(x)});
+  const ph=f=>{const u=f&&safeUrl(f.url);return u?'<img src="'+escH(u)+'">':""};
+  const body=Object.values(lotes).map(G=>{const a=G[0].aceite||{};return'<section class="pg"><img class="hdr" src="'+U("img/rel-logo-p.jpg")+'"><h2>'+escH(tit||"Termo de aceite de serviços · work list")+'</h2><p class="mini">'+escH(P.navio+" · "+P.local+" · "+DOC())+'</p>'+
+    '<table><thead><tr><th>Item</th><th>Descrição</th><th>Qtd</th><th>Concluído</th><th>Antes</th><th>Depois</th></tr></thead><tbody>'+G.map(x=>'<tr><td>'+escH(x.item)+'</td><td>'+escH(x.descricao)+'</td><td>'+(x.qtd!=null?nf.format(x.qtd)+" "+escH(x.un||""):"")+'</td><td>'+(x.concluido_em?fmtDate(x.concluido_em.slice(0,10)):"")+'</td><td class="f">'+ph((x.fotos_antes||[])[0])+'</td><td class="f">'+ph((x.fotos_depois||[])[0])+'</td></tr>').join("")+'</tbody></table>'+
+    '<p class="mini">Declaro que os serviços acima foram executados e inspecionados e estão aceitos'+(a.obs?", com a ressalva: "+escH(a.obs):"")+'.</p><div class="ass">'+(a.assin&&safeUrl(a.assin.url)?'<img src="'+escH(a.assin.url)+'">':"")+'<div>'+escH(a.nome||"")+' · '+escH(a.cargo||"")+'</div><div class="mini">'+(a.em?new Date(a.em).toLocaleString("pt-BR"):"")+'</div></div><img class="ftr" src="'+U("img/rel-rodape.jpg")+'"></section>'}).join("");
+  return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Aceites · work list</title><style>@page{size:A4;margin:0}body{margin:0;font-family:Arial,sans-serif;background:#888}.pg{width:210mm;min-height:297mm;margin:10px auto;background:#fff;padding:28mm 16mm 42mm;position:relative;page-break-after:always}.hdr{position:absolute;top:9mm;left:16mm;height:13mm}.ftr{position:absolute;bottom:5mm;left:8mm;width:194mm}h2{font-size:14pt;color:#12324f;margin:0 0 2mm}table{width:100%;border-collapse:collapse;font-size:8.5pt}th,td{border:1px solid #333;padding:1mm 1.5mm;vertical-align:top}th{background:#dfe6ee}td.f img{width:28mm;height:20mm;object-fit:cover}.mini{font-size:9pt}.ass{margin-top:6mm;text-align:center;font-size:10pt}.ass img{height:22mm;display:block;margin:0 auto}@media print{body{background:#fff}.pg{margin:0}}</style></head><body>'+(body||'<section class="pg"><p>Nenhum item aceito ainda.</p></section>')+'</body></html>';}
+
+/* ---------- 2. SERVIÇO EXTRA NASCENDO NO CAMPO (supervisores) ---------- */
+const canExtra=()=>!!me()&&(me().perfil==="Supervisor"||isPlan()||canAdmin());
+function modeExtra(m){if(!canExtra()){m.append(el("div",{class:"card empty",text:"Este link é para supervisores, planejamento e coordenação."}));return}
+  m.append(el("div",{class:"notice",text:"Encontrou algo fora do escopo da PPU? Registre aqui com foto antes de executar. Vira um VOR \"Aberto\" para o planejamento orçar e enviar ao cliente."}));
+  m.append(el("button",{class:"btn pri",style:"min-height:56px;font-size:17px",text:"+ Serviço fora do escopo",onclick:()=>formVor(null)}));
+  const L=arr("vors").filter(v=>v.aberto_por===ui.who).sort((a,b)=>String(b.aberto_em||"").localeCompare(a.aberto_em||"")).slice(0,15);
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Meus registros"}),L.length?el("div",{class:"list"},L.map(v=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:v.numero+" · "+v.titulo}),el("div",{class:"s",text:[v.local,v.aberto_em?fmtDate(v.aberto_em.slice(0,10)):""].filter(Boolean).join(" · ")})),el("span",{class:"pill "+(VOR_PILL[v.status]||"p-mute"),text:v.status})))):el("div",{class:"empty",text:"Nenhum ainda."})));}
+
+/* ---------- 3. CONSUMO E RENDIMENTO DE TINTA ----------
+   pint_consumo {data, turno, zona_id, sistema_id, demao_n, produto, litros, m2, diluente_l, obs, autor_id} · rendimento real (m²/L) × teórico (pract do sistema Jotun). */
+function vConsumoTinta(m){const L=arr("pint_consumo").sort((a,b)=>String(b.data+b.turno).localeCompare(a.data+a.turno));
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"+ Lançar consumo de tinta",onclick:()=>formConsumo(null)}),el("span",{class:"sub",text:"Uma linha por zona e demão no fim do turno: litros usados (sem diluente) e m² aplicados."})));
+  rendTintaCard(m);
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Lançamentos"}),L.length?el("div",{class:"list"},L.slice(0,80).map(c=>{const z=S.zonas.get(c.zona_id)||{};return el("div",{class:"li",style:"cursor:pointer",onclick:()=>formConsumo(c)},el("div",{class:"main"},el("div",{class:"t",text:(z.nome||"Zona")+" · demão "+c.demao_n+" · "+c.produto}),
+    el("div",{class:"s",text:fmtDate(c.data)+" "+c.turno.toLowerCase()+" · "+nf.format(c.litros)+" L · "+nf.format(c.m2)+" m² · "+(c.litros?nf.format(c.m2/c.litros)+" m²/L":"")})))})):el("div",{class:"empty",text:"Nenhum consumo lançado."})));}
+function formConsumo(c){if(!needWho())return;sheet(c?"Consumo de tinta":"Lançar consumo de tinta",(b,close)=>{const Z=arr("zonas").filter(z=>z.ativo!==false).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+  const dt=el("input",{id:"ct_d",type:"date",value:c?c.data:ui.date}),tu=sel("ct_t",["Dia","Noite"],c?c.turno:ui.turno),zn=sel("ct_z",[["","Zona…"]].concat(Z.map(z=>[z.id,z.nome])),c?c.zona_id:"");
+  const dm=sel("ct_dm",[["","Demão…"]],"");const li=nInput("ct_l",c?c.litros:"","Litros de tinta"),m2=nInput("ct_m",c?c.m2:"","Área aplicada"),dl=nInput("ct_dl",c?c.diluente_l:"","Opcional");const ob=el("input",{id:"ct_o",value:c?c.obs||"":""});const inf=el("div",{class:"sub"}),er=el("div",{class:"err"});
+  const sis=()=>{const z=S.zonas.get(zn.value);return z&&S.pint_sistema.get(z.sistema_id)};
+  const fill=()=>{const s=sis();dm.replaceChildren(...[["","Demão…"]].concat(s?(s.demaos||[]).map(d=>[String(d.n),d.n+"ª · "+d.produto+" · "+d.dft+" µm"]):[]).map(([v,l])=>el("option",{value:v,text:l})));if(c&&c.zona_id===zn.value)dm.value=String(c.demao_n);inf.textContent=s?"Sistema: "+(s.nome||s.id):"Escolha a zona para ver as demãos do sistema.";};
+  zn.addEventListener("change",fill);fill();
+  b.append(el("div",{class:"frow"},field("Data",dt),field("Turno",tu)),field("Zona",zn),field("Demão",dm),inf,el("div",{class:"frow"},field("Tinta usada (L)",li),field("Área aplicada (m²)",m2),field("Diluente (L)",dl)),field("Observação",ob),er,
+    el("div",{class:"row"},c?el("button",{class:"btn sm bad",text:"Excluir",onclick:async()=>{if(confirm("Excluir este lançamento?")&&await remove("pint_consumo",c.id)){close()}}}):null,el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{
+      const s=sis();const d=s&&(s.demaos||[]).find(x=>String(x.n)===dm.value);if(!d){er.textContent="Escolha zona e demão.";return}if(!(+li.value>0)||!(+m2.value>0)){er.textContent="Informe litros e m².";return}
+      if(await save("pint_consumo",c?c.id:uid("ct"),{data:dt.value,turno:tu.value,zona_id:zn.value,sistema_id:s.id,demao_n:d.n,produto:d.produto,pract:d.pract||null,dft:d.dft||null,litros:+li.value,m2:+m2.value,diluente_l:dl.value===""?null:+dl.value,obs:ob.value.trim(),autor_id:c?c.autor_id:ui.who})){close();toast("Consumo salvo.")}}})));});}
+function rendTintaCard(m){const L=arr("pint_consumo");if(!L.length)return;const G={};L.forEach(c=>{const g=G[c.produto]=G[c.produto]||{l:0,m2:0,pr:[]};g.l+=+c.litros||0;g.m2+=+c.m2||0;if(c.pract)g.pr.push(+c.pract)});
+  const tb=el("table",{},el("thead",{},el("tr",{},["Produto","Litros","m²","Real m²/L","Teórico m²/L","Diferença","Perda"].map((h,i)=>el("th",{class:i?"r":null,text:h})))),el("tbody",{},Object.entries(G).map(([p,g])=>{const r=g.l?g.m2/g.l:0,t=g.pr.length?g.pr.reduce((a,b)=>a+b,0)/g.pr.length:null;const df=t?r/t-1:null;
+    return el("tr",{},el("td",{text:p}),el("td",{class:"r num",text:nf.format(g.l)}),el("td",{class:"r num",text:nf.format(g.m2)}),el("td",{class:"r num",text:nf.format(r)}),el("td",{class:"r num",text:t?nf.format(t):"—"}),el("td",{class:"r num",style:df!=null&&df<-.15?"color:var(--bad);font-weight:600":null,text:df!=null?(df>0?"+":"")+pct(df):"—"}),el("td",{class:"r num",text:t&&r?pct(Math.max(0,1-r/t)):"—"}))})));
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Rendimento real da tinta × teórico (Jotun)"}),el("div",{class:"tbl"},tb),el("div",{class:"sub",text:"Teórico = rendimento prático da especificação Jotun da demão. Diferença abaixo de −15% indica perda acima do previsto (vento, overspray, espessura alta). Esses números alimentam a próxima cotação."})));}
+
+/* ---------- 4. CATRACA FACE ID (Control iD) ----------
+   catraca_ev/{dispositivo}_{usuario}_{datahora} {data, hora, usuario_id, nome, empresa, funcionario_id, dispositivo, evento, origem: importacao|api}
+   Hoje: importação do relatório exportado do iDSecure (CSV/XLSX). Pronto para API: a função catraca-ingest do Supabase recebe os eventos no modo Monitor do Control iD
+   e grava na mesma coleção, com o mesmo formato. */
+const normN=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+function catFunc(nome,uidc){const f=funcsL();return f.find(x=>uidc&&String(x.catraca_id||"")===String(uidc))||f.find(x=>normN(x.nome)===normN(nome))||null;}
+function catDia(d){const E=arr("catraca_ev").filter(e=>e.data===d);const P=new Map();E.forEach(e=>{const k=e.funcionario_id||("u:"+e.usuario_id+":"+normN(e.nome));if(!P.has(k))P.set(k,{k,nome:e.nome,emp:e.empresa||(e.funcionario_id?empDe(e.funcionario_id):"Não identificada"),ev:[]});P.get(k).ev.push(e.hora)});return[...P.values()];}
+function catracaCard(m){const d=ui.date;const P=catDia(d);const ef=new Set(["Dia","Noite"].flatMap(t=>efetivoDia(d,t).map(x=>x.id)));const porE={};P.forEach(p=>{porE[p.emp]=(porE[p.emp]||0)+1});
+  const semEf=P.filter(p=>p.k.startsWith("u:")||!ef.has(p.k)).length;const semCat=[...ef].filter(id=>!P.some(p=>p.k===id)).length;
+  const c=el("div",{class:"card"},el("div",{class:"row"},el("h3",{style:"font-size:20px",text:"Catraca Face ID · "+fmtDate(d)}),el("span",{class:"spacer"}),el("button",{class:"btn sm pri",text:"Importar relatório da catraca",onclick:formCatImport}),canAdmin()?el("button",{class:"btn sm",text:"API Control iD",onclick:formCatApi}):null),
+    el("div",{class:"kpis"},kpi(P.length,"Pessoas na catraca"),kpi(ef.size,"Efetivo lançado"),kpi(semEf,"Na catraca sem lançamento",semEf?"var(--warn)":null),kpi(semCat,"Lançado sem passar na catraca",semCat?"var(--warn)":null)),
+    Object.keys(porE).length?el("div",{class:"sub",text:Object.entries(porE).sort((a,b)=>b[1]-a[1]).map(([e,n])=>e+": "+n).join(" · ")}):el("div",{class:"empty",text:"Sem passagens importadas para o dia."}),
+    el("div",{class:"sub",text:"A catraca fica no refeitório: quem passou estava no site. A diferença com o efetivo lançado aponta lançamento esquecido ou pessoa lançada que não veio."}));
+  if(P.length)c.append(el("details",{},el("summary",{text:"Ver passagens ("+P.length+")"}),el("div",{class:"list"},P.sort((a,b)=>a.nome.localeCompare(b.nome,"pt")).map(p=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:p.nome}),el("div",{class:"s",text:p.emp+" · "+p.ev.sort().join(", ")})),p.k.startsWith("u:")?el("span",{class:"pill p-warn",text:"sem cadastro"}):ef.has(p.k)?null:el("span",{class:"pill p-warn",text:"sem efetivo"}))))));
+  m.append(c);}
+async function formCatImport(){sheet("Importar passagens da catraca",(b,close)=>{const f=el("input",{type:"file",id:"ci_f",accept:".csv,.xlsx,.xls,text/csv"});const out=el("div",{class:"sub"});const er=el("div",{class:"err"});
+  b.append(el("div",{class:"sub",text:"No iDSecure / iDFace: Relatórios › Acessos › exportar CSV ou Excel do período. O app reconhece as colunas de data, hora, usuário (nome e ID) e dispositivo. Passagens repetidas não duplicam."}),f,out,er,
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Importar",onclick:async ev=>{const btn=ev.currentTarget;const fl=f.files[0];if(!fl){er.textContent="Escolha o arquivo.";return}btn.disabled=true;
+      try{let rows;if(/\.xls/i.test(fl.name)){const X=await loadXLSX();const wb=X.read(await fl.arrayBuffer(),{cellDates:true});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false})}
+        else{const t=await fl.text();const sep=(t.split("\n")[0].match(/;/g)||[]).length>(t.split("\n")[0].match(/,/g)||[]).length?";":",";rows=t.split(/\r?\n/).filter(Boolean).map(l=>l.split(sep).map(c=>c.replace(/^"|"$/g,"").trim()))}
+        const H=rows[0].map(normN);const ix=re=>H.findIndex(h=>re.test(h));const iD=ix(/^data|date|dia/),iH=ix(/^hora|time/),iDH=ix(/data.?hora|datetime|horario/),iN=ix(/nome|usuario|user/),iU=ix(/^id|matricula|cod|registro/),iDv=ix(/dispositivo|device|leitor|equipamento|portal/),iE=ix(/evento|event|status|resultado/);
+        if(iN<0||(iD<0&&iDH<0)){er.textContent="Não achei as colunas de nome e data no arquivo.";btn.disabled=false;return}
+        let n=0,ig=0;const fd=v=>{v=String(v||"").trim();let m_=v.match(/(\d{2})\/(\d{2})\/(\d{4})/);if(m_)return m_[3]+"-"+m_[2]+"-"+m_[1];m_=v.match(/(\d{4})-(\d{2})-(\d{2})/);return m_?m_[0]:""};const fh=v=>{const m_=String(v||"").match(/(\d{1,2}):(\d{2})/);return m_?m_[1].padStart(2,"0")+":"+m_[2]:""};
+        for(const r of rows.slice(1)){const dv=iDH>=0?r[iDH]:r[iD];const data=fd(dv),hora=fh(iH>=0?r[iH]:dv);const nome=(r[iN]||"").trim();if(!data||!nome){ig++;continue}if(iE>=0&&/negad|denied|nao ident|bloq/i.test(normN(r[iE]))){ig++;continue}
+          const uidc=iU>=0?r[iU]:"";const fu=catFunc(nome,uidc);const dev=iDv>=0?r[iDv]:"catraca";const id=(normN(dev)+"_"+(uidc||normN(nome))+"_"+data+"T"+hora).replace(/[^a-z0-9_:\-T]/gi,"-").slice(0,120);
+          if(S.catraca_ev.has(id))continue;if(await save("catraca_ev",id,{data,hora,usuario_id:String(uidc||""),nome,funcionario_id:fu?fu.id:"",empresa:fu?empDe(fu.id):"",dispositivo:dev,origem:"importacao",importado_em:new Date().toISOString(),por:ui.who}))n++;
+          if(n%25===0)out.textContent=n+" passagens importadas…";}
+        close();toast(n+" passagens importadas"+(ig?" · "+ig+" linhas ignoradas":"")+".");}catch(e){er.textContent="Não consegui ler o arquivo ("+(e.message||e)+").";btn.disabled=false}}})));});}
+function formCatApi(){const c=S.config.get("catraca")||{};sheet("Integração Control iD (API)",(b,close)=>{const tk=el("input",{id:"ca_t",value:c.token||"",readonly:true});const dv=el("textarea",{id:"ca_d",placeholder:"Um por linha: número de série ou ID do dispositivo = nome do local (ex.: 0M1234 = Refeitório 1)"});dv.value=(c.dispositivos||[]).map(x=>x.id+" = "+x.nome).join("\n");
+  const url="https://stitibvjstijtqfqkuov.supabase.co/functions/v1/catraca-ingest?token="+(c.token||"<gere o token>");
+  b.append(el("div",{class:"notice",text:"Para receber as passagens sozinhas: no iDFace, ative o modo Monitor (Configurações › Rede › Monitor) apontando para o endereço abaixo. Cada passagem cai na mesma lista da importação. Precisa que a rede do refeitório tenha internet."}),
+    el("div",{class:"mono",style:"word-break:break-all;font-size:12px",text:url}),el("button",{class:"btn sm",text:"Copiar endereço",onclick:()=>copyText(url)}),field("Token de segurança",tk),
+    el("button",{class:"btn sm",text:c.token?"Gerar novo token":"Gerar token",onclick:()=>{tk.value=[...crypto.getRandomValues(new Uint8Array(18))].map(x=>x.toString(16).padStart(2,"0")).join("")}}),field("Dispositivos",dv),
+    el("h4",{text:"Vincular ID da catraca aos funcionários"}),(()=>{const vt=el("textarea",{id:"ca_v",placeholder:"Cole a lista de usuários do iDSecure: ID ; Nome (uma pessoa por linha)"});const vs=el("div",{class:"sub"});
+      return el("div",{},vt,vs,el("button",{class:"btn sm",text:"Vincular",onclick:async()=>{let n=0,x=0;for(const l of vt.value.split(/\n/)){const[id,nome]=l.split(/;|\t/).map(z=>(z||"").trim());if(!id||!nome)continue;const f=funcsL().find(q=>normN(q.nome)===normN(nome));if(!f){x++;continue}if(await patch("funcionarios",f.id,{catraca_id:id}))n++}vs.textContent=n+" vinculado(s)"+(x?" · "+x+" nome(s) não encontrados no cadastro de funcionários":"")+".";}}))})(),
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{const ds=dv.value.split(/\n/).map(l=>l.split("=").map(x=>x.trim())).filter(x=>x[0]).map(([id,nome])=>({id,nome:nome||id}));
+      if(await save("config","catraca",Object.assign({},c,{token:tk.value,dispositivos:ds,id:null,atualizado_por:ui.who}))){close();toast("Integração salva.")}}})));});}
+
+/* ---------- 5. INDICADORES DE SEGURANÇA ---------- */
+function smsInd(m){const d=ui.date,ini=mobDate();let hht=0;const serie=[];for(let x=ini;x<=d;x=addDays(x,1)){let h=0;["Dia","Noite"].forEach(t=>efetivoDia(x,t).forEach(p=>h+=+p.horas||0));const cat=catDia(x).length;hht+=h;serie.push([x,h,cat])}
+  const N=arr("ncs").filter(n=>n.data<=d);const ca=N.filter(n=>n.tipo==="Acidente com afastamento"),sa=N.filter(n=>n.tipo==="Acidente sem afastamento"),inc=N.filter(n=>n.tipo==="Incidente / quase acidente"),amb=N.filter(n=>n.tipo==="Ocorrência ambiental");
+  const ult=ca.concat(sa).map(n=>n.data).sort().pop();const dsa=Math.round((new Date(d+"T00:00:00")-new Date((ult||ini)+"T00:00:00"))/864e5);const dp=ca.reduce((s,n)=>s+(+n.dias_perdidos||0),0);
+  const TF=hht?ca.length*1e6/hht:0,TFt=hht?(ca.length+sa.length)*1e6/hht:0,TG=hht?dp*1e6/hht:0;const ob=arr("obs_cards").filter(o=>o.data<=d);const pts=arr("pts").filter(p=>p.data<=d);
+  m.append(el("div",{class:"kpis"},kpi(d<ini?"—":Math.max(0,dsa),"Dias sem acidente",d<ini?null:dsa<7&&ult?"var(--bad)":"var(--ok)"),kpi(nf.format(Math.round(hht)),"HHT acumulado"),kpi(nf.format(Math.round(TF*100)/100),"Taxa de frequência (com afast.)"),kpi(nf.format(Math.round(TFt*100)/100),"TF total (com + sem afast.)"),kpi(nf.format(Math.round(TG)),"Taxa de gravidade"),
+    kpi(ca.length+" / "+sa.length,"Acidentes com / sem afastamento",ca.length?"var(--bad)":null),kpi(inc.length,"Incidentes e quase acidentes"),kpi(ob.length,"Cartões de observação"),kpi(pts.length,"PTs emitidas"),kpi(amb.length,"Ocorrências ambientais")));
+  const pir=[["Acidentes com afastamento",ca.length],["Acidentes sem afastamento",sa.length],["Incidentes / quase acidentes",inc.length],["Cartões: atos e condições inseguras",ob.filter(o=>/inseguro|insegura/i.test(o.tipo)).length]];
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Pirâmide de Bird do projeto"}),svgBars(pir,"")),
+    el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"HHT por dia (efetivo lançado)"}),svgBars(serie.slice(-14).map(([x,h,c])=>[fmtDate(x)+(c?" · catraca "+c:""),Math.round(h)]),"")),
+    el("div",{class:"sub",text:"HHT vem do efetivo e HH lançado por turno. TF = acidentes × 1.000.000 ÷ HHT (NBR 14280). TG = dias perdidos × 1.000.000 ÷ HHT; informe os dias perdidos na NC do acidente. Indicadores de "+fmtDate(ini)+" a "+fmtDate(d)+"."}));}
+
+/* ---------- 6. RESÍDUOS (MTR / CDF) ----------
+   residuos {data, tipo, classe, qtd, un, acond, local, mtr, transportador, destinador, cdf, status Armazenado|Coletado|Destinação comprovada, fotos, obs} */
+const RES_TIPOS=[["Granalha / abrasivo usado","I"],["Borra e água de hidrojateamento","I"],["Tinta, latas e borra de tinta","I"],["Solvente / diluente usado","I"],["Óleo lubrificante usado","I"],["Panos, EPI e estopas contaminados","I"],["Sucata metálica (chapas, ânodos)","II B"],["Madeira","II A"],["Recicláveis (papel, plástico)","II B"],["Lixo comum / orgânico","II A"],["Lâmpadas e baterias","I"],["Outro",""]];
+const RES_ST=["Armazenado","Coletado","Destinação comprovada"];
+function smsRes(m){const L=arr("residuos").sort((a,b)=>String(b.data).localeCompare(a.data));const T={};L.forEach(r=>{const k=r.tipo+"|"+r.un;T[k]=(T[k]||0)+(+r.qtd||0)});const sc=L.filter(r=>r.status!=="Destinação comprovada");
+  m.append(el("div",{class:"kpis"},kpi(L.length,"Registros"),kpi(L.filter(r=>r.status==="Armazenado").length,"Aguardando coleta",L.some(r=>r.status==="Armazenado")?"var(--warn)":null),kpi(L.filter(r=>r.status==="Coletado"&&!r.cdf).length,"Coletados sem CDF",L.some(r=>r.status==="Coletado"&&!r.cdf)?"var(--bad)":null),kpi(L.filter(r=>r.classe==="I").length,"Classe I (perigosos)")));
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"+ Registrar resíduo",onclick:()=>formRes(null)}),el("span",{class:"sub",text:"O estaleiro só libera a área com todos os MTR e CDF dos resíduos gerados."})));
+  if(Object.keys(T).length)m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Gerado no projeto"}),svgBars(Object.entries(T).map(([k,v])=>[k.split("|")[0]+" ("+k.split("|")[1]+")",v]),"")));
+  m.append(el("div",{class:"card"},L.length?el("div",{class:"list"},L.map(r=>el("div",{class:"li",style:"cursor:pointer",onclick:()=>formRes(r)},el("div",{class:"main"},el("div",{class:"t",text:r.tipo+" · "+nf.format(r.qtd)+" "+r.un}),el("div",{class:"s",text:[fmtDate(r.data),"classe "+(r.classe||"—"),r.mtr?"MTR "+r.mtr:"sem MTR",r.cdf?"CDF "+r.cdf:"",r.destinador].filter(Boolean).join(" · ")})),
+    el("span",{class:"pill "+(r.status==="Destinação comprovada"?"p-ok":r.status==="Coletado"?"p-warn":"p-mute"),text:r.status})))):el("div",{class:"empty",text:"Nenhum resíduo registrado."})));}
+function formRes(r){if(!needWho())return;sheet(r?"Resíduo":"Registrar resíduo",(b,close)=>{const tp=sel("rs_t",RES_TIPOS.map(x=>x[0]),r?r.tipo:RES_TIPOS[0][0]),cl=sel("rs_c",["I","II A","II B"],r?r.classe:"I");tp.addEventListener("change",()=>{const x=RES_TIPOS.find(y=>y[0]===tp.value);if(x&&x[1])cl.value=x[1]});
+  const dt=el("input",{id:"rs_d",type:"date",value:r?r.data:ui.date}),qt=nInput("rs_q",r?r.qtd:""),un=sel("rs_u",["kg","t","m³","L","un","big bag","tambor 200 L","caçamba"],r?r.un:"kg"),ac=el("input",{id:"rs_a",value:r?r.acond||"":"",placeholder:"Big bag, tambor, caçamba, baia"}),lo=el("input",{id:"rs_l",value:r?r.local||"":""});
+  const mt=el("input",{id:"rs_m",value:r?r.mtr||"":"",placeholder:"Nº do MTR (SINIR / INEA)"}),tr=el("input",{id:"rs_tr",value:r?r.transportador||"":""}),de=el("input",{id:"rs_de",value:r?r.destinador||"":""}),cd=el("input",{id:"rs_cd",value:r?r.cdf||"":"",placeholder:"Certificado de destinação final"});
+  const st=sel("rs_s",RES_ST,r?r.status:"Armazenado");const ft=el("input",{type:"file",accept:"image/*,application/pdf",multiple:true,id:"rs_f"});const ob=el("input",{id:"rs_o",value:r?r.obs||"":""});const stx=el("div",{class:"sub"}),er=el("div",{class:"err"});
+  b.append(el("div",{class:"frow"},field("Data",dt),field("Classe (NBR 10004)",cl)),field("Tipo",tp),el("div",{class:"frow"},field("Quantidade",qt),field("Unidade",un)),el("div",{class:"frow"},field("Acondicionamento",ac),field("Local",lo)),
+    el("h4",{text:"Coleta e destinação"}),el("div",{class:"frow"},field("MTR",mt),field("Transportador",tr)),el("div",{class:"frow"},field("Destinador",de),field("CDF",cd)),field("Situação",st),thumbs(r&&r.fotos),field("Fotos / MTR / CDF",ft),field("Observação",ob),stx,er,
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async ev=>{const btn=ev.currentTarget;if(!(+qt.value>0)){er.textContent="Informe a quantidade.";return}
+      if(st.value!=="Armazenado"&&!mt.value.trim()){er.textContent="Coleta sem MTR não pode: informe o número do MTR.";return}if(st.value==="Destinação comprovada"&&!cd.value.trim()){er.textContent="Informe o CDF para comprovar a destinação.";return}
+      btn.disabled=true;const F=ft.files.length?await uploadPhotos([...ft.files],stx):[];
+      if(await save("residuos",r?r.id:uid("rs"),Object.assign({},r||{},{data:dt.value,tipo:tp.value,classe:cl.value,qtd:+qt.value,un:un.value,acond:ac.value.trim(),local:lo.value.trim(),mtr:mt.value.trim(),transportador:tr.value.trim(),destinador:de.value.trim(),cdf:cd.value.trim(),status:st.value,obs:ob.value.trim(),fotos:((r&&r.fotos)||[]).concat(F),autor_id:r?r.autor_id:ui.who,id:null}))){close();toast("Resíduo salvo.")}else btn.disabled=false;}})));});}
+
+/* ---------- 7. CUSTO DOS EQUIPAMENTOS ----------
+   equipamentos.tarifa {valor, forma: Diária|Mensal|Hora, desconta_manut:bool} · custo = horas mobilizadas × valor/h − manutenção (se o contrato desconta). */
+const eqTarH=e=>{const t=e&&e.tarifa;if(!t||!(+t.valor>0))return null;return t.forma==="Mensal"?+t.valor/720:t.forma==="Hora"?+t.valor:+t.valor/24;};
+function eqCusto(e,ini,fim){const h=eqTarH(e);if(h==null)return null;const m=mobOf(e.id);if(!m||!m.chegada)return{tot:0,dia:h*24,ocioso:0,man:0,horas:0};
+  ini=ini||m.chegada;fim=fim||ui.date;let hr=0,mh=0;for(let d=ini;d<=fim;d=addDays(d,1)){hr+=mobH(e.id,d);mh+=manutHours(e.id,d)}
+  const desc=e.tarifa.desconta_manut!==false;const cob=desc?hr-mh:hr;const r=eqResumo(e,fim);const oc=r.ocioso!=null?r.ocioso:0;
+  return{tot:cob*h,dia:h*24,horas:cob,man:desc?mh*h:0,ocioso:oc*h};}
+function eqCustoCard(m){const L=eqVis().map(e=>[e,eqCusto(e)]).filter(x=>x[1]);if(!eqVis().some(e=>eqTarH(e)!=null)){m.append(el("div",{class:"notice",text:"Cadastre a tarifa de locação em cada equipamento (Editar cadastro) para ver o custo diário, o acumulado e o custo das horas sem uso."}));return}
+  const tot=L.reduce((s,x)=>s+x[1].tot,0),oc=L.reduce((s,x)=>s+x[1].ocioso,0),dia=L.filter(x=>eqMobSt(x[0])==="mob").reduce((s,x)=>s+x[1].dia,0);
+  const top=L.filter(x=>x[1].ocioso>0).sort((a,b)=>b[1].ocioso-a[1].ocioso).slice(0,5);
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Custo de locação"}),el("div",{class:"kpis"},kpi(brlC(dia),"Custo por dia hoje"),kpi(brlC(tot),"Acumulado até "+fmtDate(ui.date)),kpi(brlC(oc),"Pago em horas sem uso",oc>tot*.3?"var(--bad)":oc?"var(--warn)":null)),
+    top.length?el("div",{class:"list"},top.map(([e,c])=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:e.codigo+" · "+e.descricao}),el("div",{class:"s",text:"Custo "+brlC(c.tot)+" · sem uso "+brlC(c.ocioso)})),el("span",{class:"pill p-warn",text:pct(c.ocioso/Math.max(1,c.tot))+" ocioso"})))):null,
+    el("div",{class:"sub",text:"Horas sem uso = contabilizadas − horímetro − parada do cliente. Equipamento caro parado há dias é candidato a devolução antecipada."})));}
+
+/* ---------- 8. CONFERÊNCIA DE FATURAS (locadoras e terceiros: Seafast, Sclean…) ----------
+   fin_faturas {fornecedor, tipo: locadora|terceiro, numero, emissao, ini, fim, valor, forma_terceiro: hh|diaria|global, tarifa, empresa, equip_ids[], esperado, linhas[], status Em conferência|Aprovada|Contestada|Paga, contestacao, anexos[], obs} */
+function fatEsperado(f){const L=[];let tot=0;
+  if(f.tipo==="locadora"){(f.equip_ids||[]).forEach(id=>{const e=S.equipamentos.get(id);if(!e)return;const c=eqCusto(e,f.ini,f.fim);let hr=0,mh=0;for(let d=f.ini;d<=f.fim;d=addDays(d,1)){hr+=mobH(id,d);mh+=manutHours(id,d)}
+      const v=c?c.tot:0;tot+=v;L.push({ref:e.codigo,desc:e.descricao,qtd:Math.round((hr/24)*100)/100,un:"dias",man_h:Math.round(mh*10)/10,valor:v,obs:c?"":"sem tarifa cadastrada"})});}
+  else{const emp=normN(f.empresa||f.fornecedor);let hh=0,pd=0;const fn={};for(let d=f.ini;d<=f.fim;d=addDays(d,1))["Dia","Noite"].forEach(t=>efetivoDia(d,t).forEach(p=>{if(normN(empDe(p.id))!==emp)return;hh+=+p.horas||0;pd++;const fu=S.funcionarios.get(p.id);const k=(fu&&fu.funcao)||"Sem função";fn[k]=(fn[k]||0)+1}));
+    const par=arr("paradas").filter(p=>p.data>=f.ini&&p.data<=f.fim&&normN(p.equipe||"").includes(emp)&&p.responsavel==="Subcontratado da Gávea").reduce((s,p)=>s+(+p.hh||0),0);
+    const tar=+f.tarifa||0;if(f.forma_terceiro==="hh"){tot=(hh-par)*tar;L.push({ref:"HH",desc:"Homem-hora lançado no efetivo",qtd:hh,un:"HH",valor:hh*tar});if(par)L.push({ref:"Parada",desc:"HH parado por responsabilidade do subcontratado (não cobrável)",qtd:-par,un:"HH",valor:-par*tar})}
+    else if(f.forma_terceiro==="diaria"){tot=pd*tar;L.push({ref:"Diárias",desc:"Pessoas × turnos lançados no efetivo",qtd:pd,un:"pessoa-turno",valor:pd*tar})}else{tot=+f.tarifa||0;L.push({ref:"Global",desc:"Valor global do contrato no período",qtd:1,un:"vb",valor:tot})}
+    Object.entries(fn).forEach(([k,n])=>L.push({ref:"",desc:"· "+k,qtd:n,un:"pessoa-turno",valor:null}));}
+  return{tot,L};}
+function finFaturas(m){const F=arr("fin_faturas").sort((a,b)=>String(b.emissao||b.fim).localeCompare(a.emissao||a.fim));
+  m.append(el("div",{class:"notice",text:"Antes de pagar, confira a fatura com o que o app registrou: equipamentos pelos dias mobilizados menos a manutenção; terceiros (Seafast, Sclean…) pelo efetivo lançado e pelas horas paradas que foram culpa deles."}));
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"+ Conferir fatura",onclick:()=>formFatura(null)})));
+  const dif=F.reduce((s,f)=>s+((+f.valor||0)-(fatEsperado(f).tot||0)),0);
+  m.append(el("div",{class:"kpis"},kpi(F.length,"Faturas"),kpi(F.filter(f=>f.status==="Em conferência").length,"Em conferência"),kpi(F.filter(f=>f.status==="Contestada").length,"Contestadas",F.some(f=>f.status==="Contestada")?"var(--bad)":null),kpi(brlC(dif),"Cobrado acima do esperado",dif>0?"var(--bad)":null)));
+  m.append(el("div",{class:"card"},F.length?el("div",{class:"list"},F.map(f=>{const e=fatEsperado(f);const d=(+f.valor||0)-e.tot;return el("div",{class:"li",style:"cursor:pointer",onclick:()=>formFatura(f)},el("div",{class:"main"},el("div",{class:"t",text:f.fornecedor+" · NF "+(f.numero||"—")}),
+    el("div",{class:"s",text:fmtDate(f.ini)+" a "+fmtDate(f.fim)+" · cobrado "+brl.format(+f.valor||0)+" · esperado "+brl.format(e.tot)+" · diferença "+brl.format(d)})),el("span",{class:"pill "+(f.status==="Aprovada"||f.status==="Paga"?"p-ok":f.status==="Contestada"?"p-bad":Math.abs(d)>Math.max(100,e.tot*.02)?"p-warn":"p-info"),text:f.status}))})):el("div",{class:"empty",text:"Nenhuma fatura conferida ainda."})));}
+function formFatura(f){sheet(f?"Fatura "+f.fornecedor:"Conferir fatura",(b,close)=>{const tp=sel("ft_t",[["locadora","Locadora de equipamentos"],["terceiro","Serviço terceirizado (mão de obra)"]],f?f.tipo:"locadora");
+  const FS=[...new Set(eqVis().map(e=>e.fornecedor).filter(Boolean).concat(arr("empresas").map(e=>e.nome)))];const fo=el("input",{id:"ft_f",list:"ft_fl",value:f?f.fornecedor:""}),dl=el("datalist",{id:"ft_fl"},FS.map(x=>el("option",{value:x})));
+  const nu=el("input",{id:"ft_n",value:f?f.numero||"":""}),em=el("input",{id:"ft_e",type:"date",value:f?f.emissao||"":ui.date}),ini=el("input",{id:"ft_i",type:"date",value:f?f.ini:mobDate()}),fim=el("input",{id:"ft_fi",type:"date",value:f?f.fim:ui.date}),va=nInput("ft_v",f?f.valor:"","Valor total da fatura");
+  const fm=sel("ft_fm",[["hh","Por homem-hora"],["diaria","Por diária (pessoa-turno)"],["global","Valor global"]],f?f.forma_terceiro||"hh":"hh"),ta=nInput("ft_ta",f?f.tarifa:"","R$ por HH, por diária ou global"),ep=sel("ft_ep",arr("empresas").map(e=>e.nome),f?f.empresa||"":"");
+  const box=el("div",{class:"checks"});const res=el("div");const st=sel("ft_s",["Em conferência","Aprovada","Contestada","Paga"],f?f.status:"Em conferência");const ct=el("textarea",{id:"ft_c",placeholder:"Motivo da contestação (vai no relatório para o fornecedor)"});ct.value=f?f.contestacao||"":"";
+  const an=el("input",{type:"file",accept:"image/*,application/pdf",multiple:true,id:"ft_an"});const stx=el("div",{class:"sub"}),er=el("div",{class:"err"});const ter=el("div");const loc=el("div");
+  const cur=()=>({tipo:tp.value,fornecedor:fo.value.trim(),ini:ini.value,fim:fim.value,valor:+va.value||0,forma_terceiro:fm.value,tarifa:+ta.value||0,empresa:ep.value,equip_ids:[...box.querySelectorAll("input:checked")].map(x=>x.value)});
+  const drawEq=()=>{const sel0=new Set(f?f.equip_ids||[]:[]);box.replaceChildren(...eqVis().filter(e=>!fo.value||normN(e.fornecedor)===normN(fo.value)||sel0.has(e.id)).map(e=>{const c=el("input",{type:"checkbox",id:"fte_"+e.id,value:e.id});c.checked=f?sel0.has(e.id):normN(e.fornecedor)===normN(fo.value);c.addEventListener("change",calc);return el("label",{for:c.id},c,e.codigo+" · "+e.descricao+(eqTarH(e)==null?" (sem tarifa)":""))}));};
+  const calc=()=>{loc.hidden=tp.value!=="locadora";ter.hidden=tp.value==="locadora";const x=fatEsperado(cur());const d=(+va.value||0)-x.tot;
+    res.replaceChildren(el("div",{class:"tbl"},el("table",{},el("thead",{},el("tr",{},["Ref.","Descrição","Qtd","Valor esperado"].map((h,i)=>el("th",{class:i>1?"r":null,text:h})))),el("tbody",{},x.L.map(l=>el("tr",{},el("td",{text:l.ref}),el("td",{text:l.desc+(l.man_h?" · "+nf.format(l.man_h)+" h de manutenção descontadas":"")+(l.obs?" · "+l.obs:"")}),el("td",{class:"r num",text:nf.format(l.qtd)+" "+l.un}),el("td",{class:"r num",text:l.valor!=null?brl.format(l.valor):""})))))),
+      el("div",{class:"kpis"},kpi(brlC(x.tot),"Esperado pelo app"),kpi(brlC(+va.value||0),"Cobrado"),kpi(brlC(d),"Diferença",Math.abs(d)>Math.max(100,x.tot*.02)?"var(--bad)":"var(--ok)")));};
+  [tp,fo,ini,fim,va,fm,ta,ep].forEach(x=>x.addEventListener("change",()=>{if(x===fo||x===tp)drawEq();calc()}));
+  loc.append(el("h4",{text:"Equipamentos da fatura"}),box);ter.append(el("div",{class:"frow"},field("Empresa no efetivo",ep),field("Forma de cobrança",fm)),field("Tarifa",ta));
+  b.append(field("Tipo",tp),field("Fornecedor",fo),dl,el("div",{class:"frow"},field("Nº da fatura / NF",nu),field("Emissão",em)),el("div",{class:"frow"},field("Período de",ini),field("até",fim)),field("Valor cobrado (R$)",va),loc,ter,el("h4",{text:"Conferência"}),res,
+    field("Situação",st),field("Contestação",ct),thumbs(f&&f.anexos),field("Anexar fatura / medição do fornecedor",an),stx,er,
+    el("div",{class:"row"},f?el("button",{class:"btn sm",text:"Relatório de conferência",onclick:()=>abrirHtml(fatHTML(f))}):null,el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async ev=>{const btn=ev.currentTarget;const c=cur();if(!c.fornecedor||!c.ini||!c.fim){er.textContent="Informe fornecedor e período.";return}
+      if(st.value==="Contestada"&&!ct.value.trim()){er.textContent="Escreva o motivo da contestação.";return}btn.disabled=true;const A=an.files.length?await uploadPhotos([...an.files],stx):[];const x=fatEsperado(c);
+      if(await save("fin_faturas",f?f.id:uid("ft"),Object.assign({},f||{},c,{numero:nu.value.trim(),emissao:em.value,status:st.value,contestacao:ct.value.trim(),esperado:x.tot,linhas:x.L,anexos:((f&&f.anexos)||[]).concat(A),por:ui.who,em:new Date().toISOString(),id:null}))){close();toast("Fatura salva.")}else btn.disabled=false;}})));
+  drawEq();calc();});}
+function fatHTML(f){const x=fatEsperado(f);const d=(+f.valor||0)-x.tot;const U=u=>new URL(u,location.href).href;
+  return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Conferência de fatura</title><style>@page{size:A4;margin:0}body{margin:0;font-family:Arial,sans-serif;background:#888}.pg{width:210mm;min-height:297mm;margin:10px auto;background:#fff;padding:28mm 16mm 42mm;position:relative}.hdr{position:absolute;top:9mm;left:16mm;height:13mm}.ftr{position:absolute;bottom:5mm;left:8mm;width:194mm}h2{color:#12324f;font-size:14pt}table{width:100%;border-collapse:collapse;font-size:9pt}th,td{border:1px solid #333;padding:1.2mm 2mm}th{background:#dfe6ee}.r{text-align:right}.box{padding:3mm;border-radius:2mm;margin:4mm 0;background:'+(Math.abs(d)>Math.max(100,x.tot*.02)?"#fde2df":"#dcf2e5")+'}@media print{body{background:#fff}.pg{margin:0}}</style></head><body><section class="pg"><img class="hdr" src="'+U("img/rel-logo-p.jpg")+'">'+
+    '<h2>Conferência de fatura · '+escH(f.fornecedor)+'</h2><p>NF '+escH(f.numero||"—")+' · emissão '+(f.emissao?fmtDate(f.emissao):"—")+' · período '+fmtDate(f.ini)+' a '+fmtDate(f.fim)+' · '+escH(DOC())+'</p>'+
+    '<table><thead><tr><th>Ref.</th><th>Descrição</th><th class="r">Qtd</th><th class="r">Esperado</th></tr></thead><tbody>'+x.L.map(l=>'<tr><td>'+escH(l.ref)+'</td><td>'+escH(l.desc)+(l.man_h?" · "+nf.format(l.man_h)+" h de manutenção":"")+'</td><td class="r">'+nf.format(l.qtd)+" "+escH(l.un)+'</td><td class="r">'+(l.valor!=null?brl.format(l.valor):"")+'</td></tr>').join("")+'</tbody></table>'+
+    '<div class="box"><b>Cobrado:</b> '+brl.format(+f.valor||0)+' · <b>Esperado pelos registros:</b> '+brl.format(x.tot)+' · <b>Diferença:</b> '+brl.format(d)+'</div>'+(f.contestacao?'<p><b>Contestação:</b> '+escH(f.contestacao)+'</p>':"")+
+    '<p style="font-size:8.5pt">Base: datas de mobilização e desmobilização, chamados de manutenção e efetivo lançado no app de Gestão de Docagens Gávea.</p><img class="ftr" src="'+U("img/rel-rodape.jpg")+'"></section></body></html>';}
+
+/* ---------- 9. ARQUIVO ISO NO GOOGLE DRIVE ----------
+   Drive compartilhado "Projeto" › App's (G:\Drives compartilhados\Projeto\App's). O app gera o PDF no navegador e envia para o Apps Script da Gávea,
+   que cria as pastas que faltarem e move a revisão anterior para 99_OBSOLETOS. arquivo_log/{tipo}_{ref} {nome, pasta[], rev, versao, drive_id, url, em, por} */
+const arqCfg=()=>Object.assign({projeto:"PRJ-2027-01_SAPURA_DIAMANTE_AMRJ"},S.config.get("arquivo")||{});
+const ARQ_TIPOS={CKT:"Checklists de turno",REC:"Recebimentos",LIB:"Liberações para uso",DEV:"Devoluções",CMP:"Comparativos chegada × saída",RDO:"Relatórios diários",ACE:"Aceites da work list",FAT:"Conferências de fatura"};
+function arqPendentes(){const out=[];const hoje=todayISO();const E=k=>S.equipamentos.get(k)||{codigo:"?"};
+  const add=(tipo,ref,versao,nome,pasta,gerar)=>{const l=S.arquivo_log.get(tipo+"_"+ref);if(l&&l.versao>=versao)return;out.push({tipo,ref,versao,rev:l?(l.rev||0)+1:0,nome,pasta,gerar})};
+  arr("eq_checks").forEach(c=>{const e=E(c.equip_id);const v=c.editado_em||c.criado_em||c.data;const P=["03_EQUIPAMENTOS"];
+    if(c.tipo==="diario"){if(c.data>=hoje)return;add("CKT",c.id,v,c.data+"_CKT_"+e.codigo+"_"+(c.turno||"").toUpperCase(),P.concat(["03.3_CHECKLISTS_DE_TURNO",c.data]),()=>relHTML({tipo:"diarios",ids:[c.equip_id],ini:c.data,fim:c.data,soCk:c.id,semCapa:true}));}
+    else{const T={recebimento:["REC","03.1_RECEBIMENTO_MOBILIZACAO"],liberacao:["LIB","03.2_LIBERACAO_PARA_USO"],envio:["DEV","03.4_DEVOLUCAO_DESMOBILIZACAO"]}[c.tipo];if(!T)return;
+      add(T[0],c.id,v,c.data+"_"+T[0]+"_"+e.codigo,P.concat([T[1]]),()=>relHTML({tipo:c.tipo,ids:[c.equip_id]}));}});
+  eqVis().forEach(e=>{const r=ckOf(e.id,"recebimento")[0],v=ckOf(e.id,"envio")[0];if(r&&v)add("CMP",e.id,[r.criado_em,v.criado_em].sort().pop(),v.data+"_CMP_"+e.codigo,["03_EQUIPAMENTOS","03.5_COMPARATIVOS_CHEGADA_SAIDA"],()=>relHTML({tipo:"comparativo",ids:[e.id]}));});
+  const dias=new Set(arr("relatorios").filter(r=>r.liberado_em&&r.id&&r.id.slice(0,10)<hoje).map(r=>r.id.slice(0,10)));
+  dias.forEach(d=>{const v=arr("relatorios").filter(r=>r.id.startsWith(d)).map(r=>r.liberado_em||r.atualizado_em||"").sort().pop();add("RDO",d,v,d+"_RDO_"+arqCfg().projeto.split("_")[0],["02_RELATORIOS_DIARIOS",d.slice(0,7)],"rdo");});
+  const lotes={};wlL().filter(x=>x.aceite).forEach(x=>{(lotes[x.aceite.lote]=lotes[x.aceite.lote]||[]).push(x)});
+  Object.entries(lotes).forEach(([k,G])=>add("ACE",k,G[0].aceite.em,G[0].aceite.em.slice(0,10)+"_ACE_"+k,["04_PRODUCAO_E_QUALIDADE","04.1_WORK_LIST_E_ACEITES"],()=>wlHTML(G)));
+  arr("fin_faturas").filter(f=>f.status!=="Em conferência").forEach(f=>add("FAT",f.id,f.em||"",(f.emissao||f.fim)+"_FAT_"+normN(f.fornecedor).replace(/[^a-z0-9]+/g,"-")+"_NF"+(f.numero||"sn"),["07_SUPRIMENTOS_E_CUSTOS","07.2_CONFERENCIA_DE_FATURAS",f.fornecedor],()=>fatHTML(f)));
+  return out;}
+function loadLib(u,g){if(window[g])return Promise.resolve(window[g]);return new Promise((res,rej)=>{const s=document.createElement("script");s.src=u;s.onload=()=>window[g]?res(window[g]):rej(new Error(g));s.onerror=()=>rej(new Error("load "+g));document.head.append(s)});}
+async function htmlParaPdf(html,seletor){const jsPDF=(await loadLib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf")).jsPDF;
+  const fr=el("iframe",{style:"position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0","aria-hidden":"true"});document.body.append(fr);
+  try{const h2c='<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"><\/script>';fr.srcdoc=html.replace("</head>",h2c+"<style>.bar{display:none!important}body{background:#fff!important}.pg{margin:0!important}</style></head>");
+    await new Promise(r=>fr.onload=r);const w=fr.contentWindow;for(let i=0;i<60&&!w.html2canvas;i++)await new Promise(r=>setTimeout(r,250));if(!w.html2canvas)throw new Error("html2canvas");
+    await Promise.all([...w.document.images].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+    const pgs=[...w.document.querySelectorAll(seletor||".pg")];const pdf=new jsPDF({unit:"mm",format:"a4",compress:true});
+    for(let i=0;i<pgs.length;i++){const cv=await w.html2canvas(pgs[i],{scale:1.6,useCORS:true,backgroundColor:"#fff",logging:false});if(i)pdf.addPage();const hmm=Math.min(297,cv.height*210/cv.width);pdf.addImage(cv.toDataURL("image/jpeg",.82),"JPEG",0,0,210,hmm);}
+    return pdf.output("blob");}finally{fr.remove();}}
+async function rdoPdf(d){relatorioDiario(d);await new Promise(r=>setTimeout(r,1200));const wrap=document.querySelector(".rd-wrap");
+  try{const pgs=[...wrap.querySelectorAll(".rd-page")];const css=[...document.querySelectorAll("style")].map(s=>s.textContent).join("\n");
+    const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>'+css+'</style></head><body class="rd-open">'+pgs.map(p=>'<div class="pg" style="width:210mm;background:#fff">'+p.outerHTML+'</div>').join("")+'</body></html>';return await htmlParaPdf(html,".pg");}
+  finally{wrap&&wrap.remove();document.body.classList.remove("rd-open");}}
+const b64=blob=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.readAsDataURL(blob)});
+async function arqEnviar(p){const c=arqCfg();if(!c.url||!c.token)throw new Error("Arquivo no Drive ainda não configurado.");
+  const blob=p.gerar==="rdo"?await rdoPdf(p.ref):await htmlParaPdf(p.gerar());const nome=p.nome+"_rev"+String(p.rev).padStart(2,"0")+".pdf";
+  const r=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:c.token,pasta:["01_PROJETOS",c.projeto].concat(p.pasta),nome,base:p.nome,mime:"application/pdf",dados:await b64(blob)})});
+  const j=await r.json();if(!j.ok)throw new Error(j.erro||"falha no Drive");
+  await save("arquivo_log",p.tipo+"_"+p.ref,{tipo:p.tipo,ref:p.ref,versao:p.versao,rev:p.rev,nome,pasta:p.pasta,drive_id:j.id,url:j.url,em:new Date().toISOString(),por:ui.who});return j;}
+async function arqRodar(statusEl,lim){const P=arqPendentes().slice(0,lim||200);let ok=0,fa=0;for(const p of P){statusEl.textContent="Arquivando "+(ok+fa+1)+" de "+P.length+": "+p.nome+"…";try{await arqEnviar(p);ok++}catch(e){fa++;console.warn("arquivo",p,e);if(/configurado/.test(e.message))break}}
+  statusEl.textContent=ok+" arquivo(s) enviados ao Drive"+(fa?" · "+fa+" com erro (tente de novo)":"")+".";return{ok,fa};}
+function vArquivo(m){const c=arqCfg();const P=arqPendentes();const Lg=arr("arquivo_log").sort((a,b)=>String(b.em).localeCompare(a.em));const by={};P.forEach(p=>by[p.tipo]=(by[p.tipo]||0)+1);
+  m.append(el("div",{class:"notice",text:"Arquivo oficial (ISO 9001, 7.5): Drive compartilhado Projeto › App's › 01_PROJETOS › "+c.projeto+". Cada registro vira um PDF com data, tipo, equipamento e revisão no nome. Correções geram nova revisão e a anterior vai para 99_OBSOLETOS."}));
+  if(!c.url)m.append(el("div",{class:"notice warn",text:"Falta ligar o app ao Drive (Apps Script da Gávea). Enquanto isso, a lista abaixo mostra o que já está pronto para arquivar."}));
+  m.append(el("div",{class:"kpis"},kpi(P.length,"Aguardando arquivo",P.length?"var(--warn)":null),kpi(Lg.length,"Arquivados"),kpi(Lg[0]?fmtDate(Lg[0].em.slice(0,10)):"—","Último envio")));
+  const st=el("div",{class:"sub"});m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"Arquivar pendentes no Drive",disabled:c.url&&P.length?null:true,onclick:async ev=>{ev.currentTarget.disabled=true;await arqRodar(st)}}),canAdmin()?el("button",{class:"btn",text:"Configurar Drive",onclick:formArqCfg}):null,st));
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Pendentes por tipo"}),Object.keys(by).length?el("div",{class:"list"},Object.entries(by).map(([k,n])=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:ARQ_TIPOS[k]||k})),el("b",{class:"num",text:n})))):el("div",{class:"empty",text:"Tudo arquivado."})));
+  if(Lg.length)m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Últimos arquivados"}),el("div",{class:"list"},Lg.slice(0,30).map(l=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:l.nome}),el("div",{class:"s",text:l.pasta.join(" › ")+" · "+new Date(l.em).toLocaleString("pt-BR")})),l.url?el("a",{class:"btn sm",href:l.url,target:"_blank",rel:"noopener",text:"Abrir"}):null)))));}
+function formArqCfg(){const c=arqCfg();sheet("Ligar o app ao Google Drive",(b,close)=>{const u=el("input",{id:"aq_u",value:c.url||"",placeholder:"https://script.google.com/macros/s/…/exec"}),t=el("input",{id:"aq_t",value:c.token||""}),p=el("input",{id:"aq_p",value:c.projeto});
+  const au=el("input",{type:"checkbox",id:"aq_a"});au.checked=c.auto!==false;
+  b.append(el("div",{class:"sub",text:"Endereço do Apps Script publicado na conta Gávea que tem acesso ao Drive compartilhado Projeto, e o mesmo token cadastrado nele."}),field("Endereço do Apps Script",u),field("Token",t),field("Pasta do projeto em 01_PROJETOS",p),
+    el("label",{for:"aq_a",class:"row"},au,"Arquivar sozinho uma vez por dia quando a coordenação abrir o app no computador"),
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{if(await save("config","arquivo",Object.assign({},S.config.get("arquivo")||{},{url:u.value.trim(),token:t.value.trim(),projeto:p.value.trim()||c.projeto,auto:au.checked,id:null}))){close();toast("Configuração salva.")}}})));});}
+function arqAuto(){try{const c=arqCfg();if(!c.url||c.auto===false||!canAdmin()||matchMedia("(max-width:900px)").matches||!navigator.onLine)return;const k="arq_auto_"+todayISO();if(ls.get(k))return;ls.set(k,"1");
+  setTimeout(()=>{const P=arqPendentes();if(!P.length)return;const st=el("div");arqRodar(st,60).then(r=>{if(r.ok)toast(r.ok+" registro(s) arquivado(s) no Drive.")})},20000);}catch(e){}}
 
 /* ===== MANOBRAS ===== */
 /* Fluxo: solicitação (link externo) ou programação interna -> análise de guindaste (tabela de carga x raio no layout do dique)
@@ -1654,14 +1991,14 @@ function formRegras(){sheet("Regras de içamento",(b,close)=>{const c=icCfg();co
       const ok2=await save("config","engenharia",{emails:em.value.split(/[\n,;]+/).map(s=>s.trim()).filter(s=>/^[^@\s]+@[^@\s]+$/.test(s))});if(ok1&&ok2){close();toast("Regras salvas.")}}})));});}
 
 /* ---- modos de link (externo, interno, rigger, planilha) ---- */
-const MODES={solicitar:"Solicitar manobra",executada:"Manobra fora da programação",rigger:"Manobras do turno",planilha:"Programação de manobras",diesel:"Abastecimento de diesel",sms:"Documentação SMS",obs:"Cartão de observação",cliente:"Painel do cliente",rotinas:"Rotinas de facilities",mobilizacao:"Recebimento e devolução de equipamentos",checklist:"Checklist de turno dos equipamentos",nc:"Registrar não conformidade"};
+const MODES={solicitar:"Solicitar manobra",executada:"Manobra fora da programação",rigger:"Manobras do turno",planilha:"Programação de manobras",diesel:"Abastecimento de diesel",sms:"Documentação SMS",obs:"Cartão de observação",cliente:"Painel do cliente",rotinas:"Rotinas de facilities",mobilizacao:"Recebimento e devolução de equipamentos",checklist:"Checklist de turno dos equipamentos",nc:"Registrar não conformidade",extra:"Serviço fora do escopo (campo)"};
 function setMode(k){ui.mode=k||"";$("#main").dataset.mode="";ls.set("mode",ui.mode);try{if(!k&&location.hash)history.replaceState(null,"",location.pathname+location.search)}catch(e){}window.scrollTo(0,0);render();}
 function modeShell(m){
   document.body.classList.toggle("moded",!!ui.mode);
   document.body.classList.toggle("cli",ui.mode==="cliente");const isCli=ui.mode==="cliente";
   const back=isCli&&!canAdmin()?null:el("div",{class:"row"},isCli?el("button",{class:"btn sm",text:"Configurar",onclick:formCliCfg}):null,el("button",{class:"btn sm",text:"Sair deste modo",onclick:()=>setMode("")}));
   m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:isCli?cliCfg().titulo:MODES[ui.mode]}),el("div",{class:"sub",text:DOC()+" · "+PRJ().local})),back));
-  ({solicitar:modeSolicitar,executada:modeExecutada,rigger:modeRigger,planilha:m2=>{dateBar(m2);manPlanilha(m2,true)},diesel:modeDiesel,sms:modeSms,obs:modeObs,cliente:modeCliente,rotinas:modeRotinas,mobilizacao:modeEqMob,checklist:modeEqCk,nc:modeObs}[ui.mode])(m);
+  ({solicitar:modeSolicitar,executada:modeExecutada,rigger:modeRigger,planilha:m2=>{dateBar(m2);manPlanilha(m2,true)},diesel:modeDiesel,sms:modeSms,obs:modeObs,cliente:modeCliente,rotinas:modeRotinas,mobilizacao:modeEqMob,checklist:modeEqCk,nc:modeObs,extra:modeExtra}[ui.mode])(m);
 }
 function dateBar(m){const d=el("input",{type:"date",value:ui.date,"aria-label":"Data"});d.addEventListener("change",()=>{ui.date=d.value||todayISO();render()});
   m.append(el("div",{class:"row noprint"},d,el("div",{class:"chips"},["Dia","Noite"].map(t=>el("button",{class:"chip","aria-pressed":ui.turno===t,text:t==="Dia"?"Dia 07–19":"Noite 19–07",onclick:()=>{ui.turno=t;render()}})))));}
@@ -2456,9 +2793,11 @@ const EV_MARCO={"Chegada da equipe":"chegada","Liberação da PT":"pt_lib","Iní
 const MOTIVOS=["Chuva / umidade","Aguardando PT / liberação do cliente","Opção do cliente","Falta de material","Equipamento parado","Andaime / acesso","Refeição / troca de turno","Segurança (parada preventiva)","Outro"];
 function vServicos(m){
   m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Serviços por área"}),el("div",{class:"sub",text:"Início, paradas e fim com foto e texto · gera o relatório diário"})),
-    el("button",{class:"btn",text:"Relatório diário",onclick:()=>reportFrente(ui.frente,ui.date)})));
-  m.append(el("div",{class:"chips"},FRENTES.concat("Produção (quantidades)","Horas paradas","Time sheet","PT / APR","Efetivo e HH").map(f=>el("button",{class:"chip","aria-pressed":ui.frente===f,onclick:()=>{ui.frente=f;ls.set("frente",f);render()},text:f}))));
-  if(ui.frente==="Efetivo e HH"){efetivoView(m);return;}
+    el("div",{class:"row"},canExtra()?el("button",{class:"btn",text:"Serviço fora do escopo",onclick:()=>formVor(null)}):null,el("button",{class:"btn",text:"Relatório diário",onclick:()=>reportFrente(ui.frente,ui.date)}))));
+  m.append(el("div",{class:"chips"},FRENTES.concat("Produção (quantidades)","Work list (aceite)","Consumo de tinta","Horas paradas","Time sheet","PT / APR","Efetivo e HH").map(f=>el("button",{class:"chip","aria-pressed":ui.frente===f,onclick:()=>{ui.frente=f;ls.set("frente",f);render()},text:f}))));
+  if(ui.frente==="Efetivo e HH"){efetivoView(m);catracaCard(m);return;}
+  if(ui.frente==="Work list (aceite)"){vWorklist(m);return;}
+  if(ui.frente==="Consumo de tinta"){vConsumoTinta(m);return;}
   if(ui.frente==="Produção (quantidades)"){vProducao(m);return;}
   if(ui.frente==="Horas paradas"){vParadas(m,false);return;}
   if(ui.frente==="Time sheet"){vTimesheet(m);return;}
@@ -2579,11 +2918,12 @@ function vFinanceiro(m){
     el("div",{class:"chips"},el("button",{class:"chip","aria-pressed":tax,onclick:()=>{ui.finTax=true;render()},text:"Com tributos"}),el("button",{class:"chip","aria-pressed":!tax,onclick:()=>{ui.finTax=false;render()},text:"Sem tributos"}),
       canAdmin()?el("button",{class:"chip",text:"Quem acessa",onclick:formAcessos}):null)));
   const fv=ui.finV||"junto";
-  m.append(el("div",{class:"chips"},[["junto","Tudo junto"],["ppu","PPU inicial"],["vor","Extras (VOR)"],["custos","Custos e margem"],["evm","Valor agregado (EVM)"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":fv===k,text:l,onclick:()=>{ui.finV=k;render()}}))));
+  m.append(el("div",{class:"chips"},[["junto","Tudo junto"],["ppu","PPU inicial"],["vor","Extras (VOR)"],["custos","Custos e margem"],["evm","Valor agregado (EVM)"],["fat","Conferência de faturas"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":fv===k,text:l,onclick:()=>{ui.finV=k;render()}}))));
   const V=vorFin();
   if(fv==="vor"){finVor(m,V);return;}
   if(fv==="custos"){finCustos(m,tax);return;}
   if(fv==="evm"){finEvm(m);return;}
+  if(fv==="fat"){finFaturas(m);return;}
   if(fv==="junto"&&items.length){const a0=finStats(items,tax);
     m.append(el("div",{class:"card",style:"display:flex;flex-direction:column;gap:6px"},el("h3",{style:"font-size:20px",text:"Contrato total (PPU inicial + VOR)"}),
       el("div",{class:"kpis"},kpi(brlC(a0.tot+V.aprov),"Contratado total"),kpi(brlC(a0.med+V.exec),"Realizado total"),kpi(pct((a0.med+V.exec)/Math.max(1,a0.tot+V.aprov)),"Avanço total")),
@@ -2965,7 +3305,7 @@ function formAtv(a){if(!isPlan())return;sheet(a?"Editar atividade":"Nova ativida
 /* ===== SMS: documentação dos funcionários (Arthur, 28/11) ===== */
 /* empresas, funcionarios, sms_tipos (matriz: aplica a todos, a atividades ou a funções; validade em meses), sms_docs (arquivo + validade),
    sms_emails (destinatários cadastrados), sms_envios (registro dos envios). Dados sensíveis (ASO): acesso padrão só gerência/coordenação. */
-const SMS_V=[["func","Funcionários"],["pt","PT / APR"],["qual","Cartões de observação e NC"],["pend","Pendências e vencimentos"],["ia","Conformidade NR e CLT (IA)"],["itp","ITP e pontos de espera"],["env","Enviar documentação"],["matriz","Matriz"],["cad","Empresas, e-mails e Drive"]];
+const SMS_V=[["func","Funcionários"],["pt","PT / APR"],["qual","Cartões de observação e NC"],["pend","Pendências e vencimentos"],["ia","Conformidade NR e CLT (IA)"],["itp","ITP e pontos de espera"],["env","Enviar documentação"],["matriz","Matriz"],["ind","Indicadores de segurança"],["res","Resíduos (MTR / CDF)"],["cad","Empresas, e-mails e Drive"]];
 const SMS_ATIV=["Tanque / espaço confinado","Trabalho em altura","Içamento / rigging","Pintura","Hidrojateamento","Solda e corte"];
 const empresasL=()=>arr("empresas").filter(e=>e.ativo!==false).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||a.nome.localeCompare(b.nome,"pt"));
 const empName=id=>(S.empresas.get(id)||{}).nome||"—";
@@ -2992,7 +3332,7 @@ function vSms(m){
   m.append(el("div",{class:"notice warn",text:"Documentos de SMS (ASO inclusive) são dados pessoais. Antes de subir documentos reais, restrinja o compartilhamento do app no menu Compartilhar e libere o acesso só ao time de SMS e à supervisão."}));
   m.append(el("div",{class:"kpis"},kpi(fs.length,"Funcionários"),kpi(comp,"Com documentação completa"),kpi(pend,"Documentos pendentes",pend?"var(--bad)":null),kpi(venc+" / "+av,"Vencidos / a vencer em 30 d",venc?"var(--bad)":av?"var(--warn)":null)));
   m.append(el("div",{class:"chips"},SMS_V.map(([k,l])=>el("button",{class:"chip","aria-pressed":ui.smsV===k,text:l,onclick:()=>{ui.smsV=k;render()}}))));
-  ({func:smsFunc,pend:smsPend,env:smsEnv,matriz:smsMatriz,cad:m2=>{smsCad(m2);driveBlock(m2)},qual:smsQual,pt:ptView,ia:smsIA,itp:vItp}[ui.smsV])(m);
+  ({func:smsFunc,pend:smsPend,env:smsEnv,matriz:smsMatriz,cad:m2=>{smsCad(m2);driveBlock(m2)},qual:smsQual,pt:ptView,ia:smsIA,itp:vItp,ind:smsInd,res:smsRes}[ui.smsV])(m);
 }
 function smsFunc(m){
   const emp=ui.smsEmp||"";const q=(ui.smsQ||"").toLowerCase();
@@ -4171,13 +4511,13 @@ let _offEl=null;function offUpd(){const n=filaGet().length;const on=navigator.on
 window.addEventListener("online",()=>{offUpd();filaFlush()});window.addEventListener("offline",offUpd);setInterval(()=>{if(filaGet().length)filaFlush()},30000);
 
 /* ===== GESTÃO DO PROJETO (v22): as 18 ideias aprovadas pelo Arthur em 29/11 ===== */
-const GV=[["exc","Exceções"],["look","Lookahead"],["ppc","PPC"],["par","Horas paradas"],["base","Linha de base"],["reun","Reuniões e ações"],["risk","Riscos"],["rfi","RFI e documentos"],["prod","Produtividade"],["forn","Fornecedores e cliente"],["raci","Comunicação e RACI"],["lic","Lições aprendidas"],["enc","Encerramento e dossiê"],["modelo","Modelo de projeto"]];
+const GV=[["exc","Exceções"],["look","Lookahead"],["ppc","PPC"],["par","Horas paradas"],["base","Linha de base"],["reun","Reuniões e ações"],["risk","Riscos"],["rfi","RFI e documentos"],["prod","Produtividade"],["forn","Fornecedores e cliente"],["raci","Comunicação e RACI"],["lic","Lições aprendidas"],["enc","Encerramento e dossiê"],["arq","Arquivo ISO (Drive)"],["modelo","Modelo de projeto"]];
 const canGest=()=>canTab("gestao");const canEdG=()=>isPlan()||canAdmin();
 function vGestao(m){if(!GV.some(v=>v[0]===ui.gV))ui.gV="exc";
   m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Gestão do projeto"}),el("div",{class:"sub",text:"Exceções, restrições, compromissos, riscos, decisões e encerramento · referência "+fmtDate(ui.date)})),
     el("div",{class:"row"},el("button",{class:"btn sm",text:"Resumo semanal",onclick:()=>resumoSemanal(ui.date)}),el("button",{class:"btn sm",text:"Lição aprendida",onclick:()=>formLicao(null)}))));
   m.append(el("div",{class:"chips"},GV.map(([k,l])=>el("button",{class:"chip","aria-pressed":ui.gV===k,text:l,onclick:()=>{ui.gV=k;render()}}))));
-  ({exc:vExcecoes,look:vLook,ppc:vPPC,par:m2=>vParadas(m2,true),base:vBase,reun:vReun,risk:vRiscos,rfi:vRfi,prod:vProdutiv,forn:vForn,raci:vRaci,lic:vLicoes,enc:vEnc,modelo:vModelo}[ui.gV])(m);}
+  ({exc:vExcecoes,look:vLook,ppc:vPPC,par:m2=>vParadas(m2,true),base:vBase,reun:vReun,risk:vRiscos,rfi:vRfi,arq:vArquivo,prod:m2=>{vProdutiv(m2);rendTintaCard(m2)},forn:vForn,raci:vRaci,lic:vLicoes,enc:vEnc,modelo:vModelo}[ui.gV])(m);}
 const goG=k=>()=>{ui.tab="gestao";ui.gV=k;ls.set("tab","gestao");render();window.scrollTo(0,0)};
 const svgBars=(rows,unit)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return el("div",{class:"list"},rows.map(([k,v])=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:k}),el("div",{class:"meter"},el("b",{style:"width:"+Math.round(v/mx*100)+"%"}))),el("b",{class:"num",text:nf.format(v)+(unit||"")}))));};
 const docT=(hs,rows)=>el("table",{class:"rd-t rtab"},el("thead",{},el("tr",{},hs.map(h=>el("th",{text:h})))),el("tbody",{},rows.map(r=>el("tr",{},r.map(x=>el("td",{text:x==null?"":String(x)}))))));
@@ -4647,6 +4987,7 @@ function reportDia(d){
 
 const hashMode=()=>{const[h,x]=(location.hash||"").slice(1).split("/");if(!MODES[h])return"";ui.eqSel=x?decodeURIComponent(x):"";return h};
 {const h=hashMode();if(h){ui.mode=h;ls.set("mode",h)}else{const s0=ls.get("mode")||"";ui.mode=MODES[s0]?s0:""}}
+setTimeout(arqAuto,6000);
 window.addEventListener("hashchange",()=>{const h=hashMode();if(h){ui.mode=h;ls.set("mode",h);render()}});
 connect();
 })();
