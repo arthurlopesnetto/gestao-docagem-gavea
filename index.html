@@ -424,7 +424,13 @@ const downloads={async save({filename,data}){
   const b=data instanceof Blob?data:new Blob([data],{type:typeof data==="string"?"text/plain;charset=utf-8":"application/octet-stream"});
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=filename||"arquivo";document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),4000);}};
-window.claude={use:async n=>({db,assets,downloads})[n]||null};
+const iaSrv={limits:async()=>({images:true}),async json(prompt,opts){opts=opts||{};
+  const b64=async bl=>{const u=new Uint8Array(await bl.arrayBuffer());let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+  const images=[];for(const b of (opts.images||[]).slice(0,6))images.push({media_type:b.type||"image/jpeg",data:await b64(b)});const docs=[];for(const b of (opts.files||[]).slice(0,3))docs.push({media_type:"application/pdf",data:await b64(b)});
+  const{data,error}=await sb.functions.invoke("ia",{body:{prompt,images,docs}});
+  if(error){let msg=error.message||"";try{const j=await error.context.json();msg=j.erro||msg}catch(e){}const er=new Error(msg);er.code=/configur/i.test(msg)?"not_configured":"erro";throw er}
+  if(!data||data.erro)throw new Error((data&&data.erro)||"sem resposta");return data.json;}};
+window.claude={use:async n=>({db,assets,downloads,sample:logado?iaSrv:null})[n]||null};
 
 /* ---------- tela de login ---------- */
 const box=document.getElementById("gx-auth"),form=document.getElementById("gx-form");
@@ -550,7 +556,7 @@ function toast(msg){const t=el("div",{class:"toast",role:"status",text:msg});doc
 function uid(p){return p+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
 /* ---------- state ---------- */
-const COLS=["config","pessoas","equipamentos","horas_equip","manobras","estoque_itens","estoque_mov","limpeza_locais","limpeza_checks","areas","registros","relatorios","chamados_manut","ppu_itens","medicoes","guindastes","pos_guindaste","pontos","requisicoes_almox","refeitorio_dia","diesel_abast","diesel_receb","diesel_equipe","equipes","os_equipe","fac_chamados","cronograma","cron_avanco","pint_dia","pintores","zonas","empresas","funcionarios","sms_tipos","sms_docs","sms_emails","sms_envios","pint_sistema","mob_grupos","mob_itens","vors","efetivo","pts","insp_pint","ncs","obs_cards","clima_prev","sms_ia","alertas","cautelas","servicos","producao","hist_plano","custo_mo","contratos","custo_lanc","paradas","timesheets","restricoes","acoes","reunioes","riscos","rfis","documentos","licoes","punch","desmob_itens","achados","itp_pontos","itp_reg","rel_excecao","pesquisa_cliente","fin_cfg","eq_mob","eq_checks","worklist","pint_consumo","catraca_ev","residuos","fin_faturas","arquivo_log"];
+const COLS=["config","pessoas","equipamentos","horas_equip","manobras","estoque_itens","estoque_mov","limpeza_locais","limpeza_checks","areas","registros","relatorios","chamados_manut","ppu_itens","medicoes","guindastes","pos_guindaste","pontos","requisicoes_almox","refeitorio_dia","diesel_abast","diesel_receb","diesel_equipe","equipes","os_equipe","fac_chamados","cronograma","cron_avanco","pint_dia","pintores","zonas","empresas","funcionarios","sms_tipos","sms_docs","sms_emails","sms_envios","pint_sistema","mob_grupos","mob_itens","vors","efetivo","pts","insp_pint","ncs","obs_cards","clima_prev","sms_ia","alertas","cautelas","servicos","producao","hist_plano","custo_mo","contratos","custo_lanc","paradas","timesheets","restricoes","acoes","reunioes","riscos","rfis","documentos","licoes","punch","desmob_itens","achados","itp_pontos","itp_reg","rel_excecao","pesquisa_cliente","fin_cfg","eq_mob","eq_checks","worklist","pint_consumo","catraca_ev","residuos","fin_faturas","arquivo_log","dk","util_lanc","ppu_ext","ppu_ext_lanc","prod_hist"];
 const S={}; COLS.forEach(c=>S[c]=new Map());
 let db=null, assets=null, loaded=false;
 const ui={tab:ls.get("tab")||"painel", date:todayISO(), turno:"Dia", who:ls.get("who")||"", frente:ls.get("frente")||"Pintura", eqView:"turno", fac:"estoque", manView:"prog", mode:"", planDias:3, gSel:"", mapLabels:false, estCat:"Limpeza", planV:"macro", planAtv:"", recAtv:"", sim:null, smsV:"func", smsEmp:"", smsQ:"", smsEnv:null};
@@ -666,7 +672,7 @@ function statusPill(r){const s=r.status||"Pendente";
 const exTag=r=>r&&r.exemplo?el("span",{class:"ex",text:"exemplo"}):null;
 
 /* ---------- tabs ---------- */
-const ICONS={gestao:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4v6l4 2",sms:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",vor:"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 12v6M9 15h6",
+const ICONS={eng:"M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z",gestao:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4v6l4 2",sms:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",vor:"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 12v6M9 15h6",
  painel:"M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
  equip:"M4 20h16M6 20V9l6-5 6 5v11M10 20v-6h4v6",
  manobras:"M12 2v6m0 0l-3-3m3 3l3-3M5 10h14l-2 10H7L5 10z",
@@ -675,7 +681,7 @@ const ICONS={gestao:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4v6l4 2",sms:"M1
  aprovacao:"M9 12l2 2 4-4M4 4h16v16H4z",
  financeiro:"M4 19V5m0 14h16M8 15l4-4 3 3 5-6",
  planejamento:"M4 6h10M4 12h16M4 18h7M17 4v4M14 16l3 3 4-5"};
-const TABS=[["painel","Painel"],["equip","Equipamentos"],["manobras","Manobras"],["facilities","Facilities"],["servicos","Serviços"],["planejamento","Planej."],["gestao","Gestão"],["sms","HSEQ"],["vor","VOR"],["aprovacao","Aprovação"],["financeiro","Financeiro"]];
+const TABS=[["painel","Painel"],["equip","Equipamentos"],["manobras","Manobras"],["facilities","Facilities"],["servicos","Serviços"],["planejamento","Planej."],["gestao","Gestão"],["eng","Engenharia"],["sms","HSEQ"],["vor","VOR"],["aprovacao","Aprovação"],["financeiro","Financeiro"]];
 function renderTabs(){
   const n=pendingAll(ui.date).length; const dev=myReturned().length;
   const t=$("#tabs");t.replaceChildren(...TABS.filter(([k])=>canTab(k)).map(([k,l])=>{
@@ -738,7 +744,7 @@ function render(){
   const m=$("#main");m.replaceChildren();
   if(!S.pessoas.size&&!S.equipamentos.size){m.append(el("div",{class:"card empty"},"A base ainda está vazia. Os cadastros (equipamentos, áreas, estoque e equipe) aparecem aqui assim que forem carregados."));return;}
   if(!canTab(ui.tab)){m.append(el("div",{class:"card empty",text:ui.who?"Você ainda não tem acesso a esta área. Peça liberação à gerência ou coordenação do projeto ("+admins().map(nameOf).join(", ")+").":"Escolha seu nome no topo para ver as áreas liberadas para você."}));return;}
-  ({painel:vPainel,equip:vEquip,manobras:vManobras,facilities:vFacilities,servicos:vServicos,aprovacao:vAprovacao,financeiro:vFinanceiro,planejamento:vPlanejamento,gestao:vGestao,vor:vVor,sms:vHseq}[ui.tab]||vPainel)(m);
+  ({painel:vPainel,equip:vEquip,manobras:vManobras,facilities:vFacilities,servicos:vServicos,aprovacao:vAprovacao,financeiro:vFinanceiro,planejamento:vPlanejamento,gestao:vGestao,vor:vVor,sms:vHseq,eng:vEngenharia}[ui.tab]||vPainel)(m);
 }
 
 /* ===== PAINEL ===== */
@@ -1669,6 +1675,366 @@ function formArqCfg(){const c=arqCfg();sheet("Ligar o app ao Google Drive",(b,cl
     el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{if(await save("config","arquivo",Object.assign({},S.config.get("arquivo")||{},{url:u.value.trim(),token:t.value.trim(),projeto:p.value.trim()||c.projeto,auto:au.checked,id:null}))){close();toast("Configuração salva.")}}})));});}
 function arqAuto(){try{const c=arqCfg();if(!c.url||c.auto===false||!canAdmin()||matchMedia("(max-width:900px)").matches||!navigator.onLine)return;const k="arq_auto_"+todayISO();if(ls.get(k))return;ls.set(k,"1");
   setTimeout(()=>{const P=arqPendentes();if(!P.length)return;const st=el("div");arqRodar(st,60).then(r=>{if(r.ok)toast(r.ok+" registro(s) arquivado(s) no Drive.")})},20000);}catch(e){}}
+/* ===== v25 (Arthur, 02/12): aba ENGENHARIA =====
+   Docagem de classe (documentos com análise do especialista/IA, pendências de Classe, válvulas e bujões, flutuação com mapa no arranjo geral,
+   espessura de chapas, leme/eixo/hélice, materiais, utilidades do estaleiro, databook) + projetos e análises, soldagem e testes, garantias, importação.
+   Regra do projeto: cada item pode ser A (aplicado) ou NA (não aplicado) e pode haver vários itens parecidos.
+   dk/{id} {sec, grupo, titulo, aplica:"A"|"NA"|"", status, campos{}, fotos[], docs[], rel[], etapas{}, pos{x,y}, ia{}, obs, ordem, criado_por, criado_em}
+   config.dk_docs {arranjo:[], lista_valvulas:[], plano_bujoes:[]} · config.dk_sec {sec:{aplica}} · config.dk_flut {liberado_em, por, obs} */
+const DK_SEC={
+  classe:{nome:"Documentos de classe",desc:"Checklist interno da docagem de classe. Cada item recebe o documento digital; o especialista (IA) confere erros, inconsistências e sugere outras checagens.",docs:true,ia:true,
+    status:["Pendente","Recebido","Em análise","Conforme","Não conforme"],ok:["Conforme"],campos:[["resp","Responsável","text"],["prazo","Prazo","date"],["rev","Revisão / data do documento","text"]],
+    modelo:[["Documentos","DD Spec emitida e revisada"],["Documentos","Propostas do estaleiro recebidas e equalizadas"],["Documentos","Contrato / pedido de compra assinado"],["Documentos","Plano de docagem e plano de picadeiros enviados ao estaleiro"],
+      ["Documentos","Último relatório de Classe e itens pendentes (CoC / recomendações)"],["Documentos","Arranjo geral"],["Documentos","Expansão de chapeamento"],["Documentos","Capacidade e plano de tanques"],["Documentos","Lista de ânodos e posições"],
+      ["Documentos","Lista de válvulas de fundo e costado"],["Documentos","Plano de bujões"],["Documentos","Especificação de pintura aprovada pelo fabricante"],["Navio","Certificado de gas free (navio-tanque)"],["Navio","Condição de lastro e trim acordada com o estaleiro"],
+      ["Navio","Combustível e resíduos a bordo definidos"],["Navio","Tripulação a bordo durante a docagem"],["Estaleiro","Data de entrada e duração confirmadas"],["Estaleiro","Cronograma do estaleiro recebido"],["Estaleiro","Facilities: energia, água, ar, guindaste, banheiros, escritório"],
+      ["Estaleiro","Regras de segurança, acesso e crachás"],["Estaleiro","Coleta de resíduos contratada"],["Equipe Gávea","Equipe dia e noite definida"],["Equipe Gávea","Alimentação e transporte contratados"],["Equipe Gávea","ASO, NR e EPI em dia"],
+      ["Terceiros","Serviços de fabricantes agendados (overhaul)"],["Terceiros","Sobressalentes com prazo compatível"],["Terceiros","Vistoriador da Classe agendado"]]},
+  pend:{nome:"Pendências de Classe",desc:"Condições de Classe, recomendações e itens de vistoria em aberto, com o serviço da docagem que fecha cada um e o aceite do vistoriador.",docs:true,fotos:true,
+    status:["Aberta","Em execução","Pronta para vistoria","Aceita pela Classe"],ok:["Aceita pela Classe"],
+    campos:[["tipo","Tipo","select",["Condição de Classe (CoC)","Recomendação","Memorando","Item de vistoria"]],["numero","Número","text"],["prazo","Prazo da Classe","date"],["fecha_por","Serviço da docagem que fecha","text"],["vistoriador","Vistoriador","text"],["aceite_em","Data do aceite","date"]],modelo:[]},
+  valv:{nome:"Válvulas e bujões",desc:"Uma linha por válvula e por bujão, com foto em cada etapa. Só libera depois de receber a lista de válvulas e o plano de bujões (ou o arranjo geral).",fotos:true,gate:["lista_valvulas","plano_bujoes"],
+    status:["Pendente","Em andamento","Concluído"],ok:["Concluído"],campos:[["tipo","Tipo","select",["Válvula de fundo","Válvula de costado","Bujão"]],["tag","Tag / número","text"],["local","Localização","text"],["diam","Diâmetro","text"]],modelo:[]},
+  flut:{nome:"Flutuação",desc:"Nada de encher o dique com item pendente. Cada item é sanado com foto; o especialista (IA) compara com o arranjo geral e dá o OK. No mapa: verde liberado, vermelho pendente.",fotos:true,iaFoto:true,mapa:true,
+    status:["Pendente","Foto enviada","Liberado"],ok:["Liberado"],campos:[["local","Local","text"]],
+    modelo:[["Casco","Bujões de fundo recolocados e testados"],["Casco","Válvulas de fundo e costado montadas e fechadas"],["Casco","Caixas de mar fechadas, grades instaladas"],["Casco","Ânodos do casco instalados"],["Casco","Pintura do fundo concluída e curada"],
+      ["Casco","Marcas de calado e Plimsoll pintadas"],["Propulsão","Eixo montado, selo do tubo telescópico ok"],["Propulsão","Hélice montada e travada"],["Propulsão","Leme montado, folgas medidas"],["Propulsão","Thrusters / túneis fechados"],
+      ["Casco","Transdutores, sondas e logs reinstalados"],["Casco","Bocas de visita dos tanques fechadas"],["Dique","Andaimes e materiais retirados do fundo do dique"],["Dique","Dique limpo, sem resíduos"],["Classe","Vistoriador da Classe liberou o casco"]]},
+  esp:{nome:"Espessura de chapas",desc:"Medição de espessura por ultrassom e troca de chapas. Marque A ou NA para a seção e para cada região.",secAplica:true,fotos:true,rel:true,
+    status:["A medir","Medido","Renovação em andamento","Concluído"],ok:["Concluído","Medido"],
+    campos:[["regiao","Região / chapa","text"],["esp_orig","Espessura original (mm)","number"],["esp_med","Menor espessura medida (mm)","number"],["limite","Desgaste admissível (%)","number"],["m2","Chapa substituída (m²)","number"],["kg","Aço substituído (kg)","number"]],
+    modelo:[["Fundo","Flat bottom"],["Costado","Side bottom BB"],["Costado","Side bottom BE"],["Costado","Boottop"],["Tanques","Tanques de lastro"],["Aberturas","Caixas de mar"]]},
+  elh:{nome:"Leme, eixo e hélice",desc:"O supervisor abre o serviço, posta fotos da medição sendo feita e, no fim, o relatório. Na hélice, marque A ou NA para líquido penetrante e polimento.",fotos:true,rel:true,abrir:true,
+    status:["Não iniciado","Em execução","Concluído"],ok:["Concluído"],campos:[["antes","Medição antes","text"],["depois","Medição depois","text"],["tol","Tolerância do fabricante","text"],["resp","Supervisor","text"]],
+    modelo:[["Leme","Medição de folgas do leme (pinos e buchas)"],["Leme","Teste de estanqueidade do leme"],["Leme","Inspeção do leme"],["Eixo","Medição de folga do eixo (bearing clearance / jump)"],["Eixo","Selo do tubo telescópico"],["Eixo","Inspeção do eixo"],
+      ["Hélice","Inspeção e medição da hélice"],["Hélice","Teste de líquido penetrante (LP)"],["Hélice","Polimento da hélice"]]},
+  mat:{nome:"Materiais e certificados",desc:"Certificado e lote de chapas, tubos, ânodos e tintas, ligados ao serviço onde foram usados. Marque A ou NA.",docs:true,secAplica:true,
+    status:["Aguardando certificado","Certificado recebido","Aprovado"],ok:["Aprovado"],campos:[["material","Material","text"],["lote","Lote / corrida","text"],["certificado","Nº do certificado","text"],["qtd","Quantidade","text"],["servico","Serviço onde foi usado","text"]],
+    modelo:[["Aço","Chapas de aço naval"],["Tubulação","Tubos e conexões"],["Proteção catódica","Ânodos de zinco/alumínio"],["Pintura","Tintas (lotes Jotun)"],["Solda","Consumíveis de solda"]]},
+  proj:{tab:"eng",nome:"Projetos e análises",desc:"Lifting plans, planos de rigging, cálculos, memoriais, desenhos e procedimentos, com revisão, aprovação e checagem do especialista (IA).",docs:true,ia:true,
+    status:["Em elaboração","Em revisão","Aprovado","Reprovado","Cancelado"],ok:["Aprovado"],
+    campos:[["tipo","Tipo","select",["Lifting plan","Plano de rigging","Cálculo estrutural","Memorial descritivo","Desenho","Análise de estabilidade","Procedimento executivo","Outro"]],["rev","Revisão","text"],["autor","Elaborado por","text"],["aprovador","Aprovado por","text"],["data_ap","Data da aprovação","date"]],modelo:[]},
+  sold:{tab:"eng",nome:"Soldagem e testes",desc:"Soldadores qualificados, EPS, ensaios não destrutivos e testes de estanqueidade e pressão, com o laudo de cada um.",docs:true,fotos:true,secAplica:true,
+    status:["Pendente","Executado","Laudo recebido"],ok:["Laudo recebido"],
+    campos:[["tipo","Registro","select",["Soldador qualificado (RQS)","EPS / IEIS","Ensaio LP","Ensaio PM","Ensaio US","Ensaio RX","Teste de estanqueidade","Teste de pressão","Outro ensaio"]],["ref","Soldador / nº do ensaio","text"],["servico","Serviço / item","text"],["processo","Processo / posição","text"],["validade","Validade","date"],["resultado","Resultado","select",["","Aprovado","Reprovado","Pendente"]]],modelo:[]},
+  gar:{tab:"eng",nome:"Garantias",desc:"Prazo de garantia de cada serviço e fornecedor, com aviso antes de vencer. Marque A ou NA e acrescente quantos serviços precisar.",docs:true,
+    status:["Vigente","Acionada","Encerrada"],ok:["Vigente","Encerrada"],campos:[["fornecedor","Fornecedor","text"],["inicio","Início da garantia","date"],["meses","Prazo (meses)","number"],["termo","Nº do termo / certificado","text"]],
+    modelo:[["Pintura","Garantia do sistema de pintura (fabricante)"],["Pintura","Garantia de aplicação"],["Caldeiraria","Garantia de caldeiraria e solda"],["Proteção catódica","Garantia dos ânodos"],["Mecânica","Garantia dos serviços de mecânica"]]}};
+const DK_DOCS={arranjo:"Arranjo geral",lista_valvulas:"Lista de válvulas",plano_bujoes:"Plano de bujões"};
+const dkL=sec=>arr("dk").filter(x=>x.sec===sec).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||String(a.titulo).localeCompare(b.titulo,"pt"));
+const dkDocs=()=>S.config.get("dk_docs")||{};const dkSecA=sec=>((S.config.get("dk_sec")||{})[sec]||{}).aplica||"";
+const dkOk=(x)=>{const d=DK_SEC[x.sec];return x.aplica==="NA"||d.ok.includes(x.status)};
+const garVenc=x=>{const c=x.campos||{};if(!c.inicio||!(+c.meses>0))return"";const d=new Date(c.inicio+"T00:00:00");d.setMonth(d.getMonth()+ +c.meses);return d.toISOString().slice(0,10)};
+function anIn(id,multi){return el("input",{type:"file",id,multiple:!!multi,accept:"image/*,application/pdf,.doc,.docx,.xls,.xlsx,.dwg"})}
+function docList(L){L=(L||[]).filter(f=>f&&f.url);if(!L.length)return null;return el("div",{class:"row",style:"flex-wrap:wrap;gap:6px"},L.map(f=>{const u=safeUrl(f.url);const img=/^image\//.test(f.tipo||"")||/\.(jpe?g|png|webp|gif)(\?|$)/i.test(f.url)&&!/pdf/i.test(f.tipo||"");
+  return img?el("img",{src:u,alt:f.nome||"foto",style:"width:72px;height:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in",onclick:()=>zoom(u)}):el("a",{class:"btn sm",href:u,target:"_blank",rel:"noopener",text:"📄 "+(f.nome||"documento")})}))}
+async function subirArq(files,stx){const out=[];for(const f of files){if(/^image\//.test(f.type)){const r=await uploadPhotos([f],stx);r.forEach(x=>out.push(Object.assign(x,{nome:f.name,tipo:"image/jpeg"})));continue}
+  stx&&(stx.textContent="Enviando "+f.name+"…");const r=await assets.upload(f);out.push({id:r.id,url:r.url,nome:f.name,tipo:f.type||""});}stx&&(stx.textContent="");return out;}
+
+/* ---------- tela da aba ---------- */
+const ENG_V=[["doc","Docagem de classe"],["proj","Projetos e análises"],["sold","Soldagem e testes"],["gar","Garantias"],["imp","Importar (Maindeck, TMaster, Pipefy…)"]];
+const DOC_V=[["classe","Documentos"],["pend","Pendências de Classe"],["valv","Válvulas e bujões"],["flut","Flutuação"],["esp","Espessura de chapas"],["elh","Leme, eixo e hélice"],["mat","Materiais"],["util","Utilidades do estaleiro"],["book","Databook"]];
+function vEngenharia(m){const v=ui.engV||"doc";
+  m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Engenharia"}),el("div",{class:"sub",text:PRJ().navio+" · "+PRJ().local+" · cada projeto tem as suas particularidades: marque A (aplicado) ou NA (não aplicado) e acrescente itens parecidos quando precisar"}))));
+  m.append(el("div",{class:"chips"},ENG_V.map(([k,l])=>el("button",{class:"chip","aria-pressed":v===k,text:l,onclick:()=>{ui.engV=k;render()}}))));
+  if(v==="imp")return engImport(m);
+  if(v!=="doc")return dkView(m,v);
+  const d=ui.docV||"classe";const pend=k=>dkL(k).filter(x=>x.aplica!=="NA"&&!dkOk(x)).length;
+  m.append(el("div",{class:"chips"},DOC_V.map(([k,l])=>{const n=DK_SEC[k]?pend(k):0;return el("button",{class:"chip","aria-pressed":d===k,text:l+(n?" ("+n+")":""),onclick:()=>{ui.docV=k;render()}})})));
+  if(d==="util")return utilView(m);if(d==="book")return bookView(m);return dkView(m,d);}
+
+function dkView(m,sec){const D=DK_SEC[sec];const L=dkL(sec);const sa=dkSecA(sec);
+  m.append(el("div",{class:"notice",text:D.desc}));
+  if(D.secAplica){m.append(el("div",{class:"row"},el("b",{text:"Este projeto tem "+D.nome.toLowerCase()+"?"}),aNa(sa,async v=>{const c=Object.assign({},S.config.get("dk_sec")||{});c[sec]={aplica:v,por:ui.who,em:new Date().toISOString()};delete c.id;await save("config","dk_sec",c)})));
+    if(sa==="NA"){m.append(el("div",{class:"card empty",text:"Marcado como não aplicado neste projeto."}));return}}
+  if(D.gate){const dd=dkDocs();refDocsCard(m,D.gate.concat(["arranjo"]));
+    if(!(dd.lista_valvulas||[]).length||!((dd.plano_bujoes||[]).length||(dd.arranjo||[]).length)){m.append(el("div",{class:"notice warn",text:"Envie a lista de válvulas e o plano de bujões (ou o arranjo geral) para liberar o controle."}));return}}
+  if(D.mapa)refDocsCard(m,["arranjo"]);
+  const A=L.filter(x=>x.aplica!=="NA");const ok=A.filter(dkOk).length;
+  m.append(el("div",{class:"kpis"},kpi(L.length,"Itens"),kpi(A.length,"Aplicados (A)"),kpi(L.length-A.length,"Não aplicados (NA)"),kpi(ok+"/"+A.length,"Concluídos",A.length&&ok===A.length?"var(--ok)":null),kpi(A.length-ok,"Pendentes",A.length-ok?"var(--warn)":null)));
+  m.append(el("div",{class:"row"},el("button",{class:"btn pri",text:"+ Item",onclick:()=>dkForm(sec,null)}),
+    D.modelo.length?el("button",{class:"btn",text:L.length?"Acrescentar itens do modelo":"Carregar itens do modelo",onclick:()=>dkSeed(sec)}):null,
+    el("button",{class:"btn",text:"Colar lista",onclick:()=>dkPaste(sec)}),sec==="valv"?el("button",{class:"btn sm",text:"Imprimir controle",onclick:()=>abrirHtml(dkHTML(sec))}):el("button",{class:"btn sm",text:"Imprimir",onclick:()=>abrirHtml(dkHTML(sec))})));
+  if(D.mapa)flutMapa(m,L);
+  if(sec==="flut")flutLiberar(m,L);
+  if(sec==="gar"){const v=L.filter(x=>x.aplica!=="NA"&&garVenc(x)&&garVenc(x)<=addDays(todayISO(),30)&&x.status==="Vigente");if(v.length)m.append(el("div",{class:"notice warn",text:v.length+" garantia(s) vencendo em até 30 dias: "+v.map(x=>x.titulo+" ("+fmtDate(garVenc(x))+")").join("; ")}))}
+  const G=[...new Set(L.map(x=>x.grupo||"Geral"))];
+  if(!L.length){m.append(el("div",{class:"card empty",text:D.modelo.length?"Nenhum item ainda. Carregue o modelo e marque o que se aplica a este projeto.":"Nenhum item ainda. Use + Item ou cole uma lista."}));return}
+  G.forEach(g=>m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:g}),el("div",{class:"list"},L.filter(x=>(x.grupo||"Geral")===g).map(x=>dkRow(x))))));}
+function aNa(v,fn){return el("div",{class:"seg",role:"group","aria-label":"Aplicado ou não aplicado"},["A","NA"].map(k=>el("button",{type:"button","aria-pressed":v===k,title:k==="A"?"Aplicado":"Não aplicado",text:k,onclick:e=>{e.stopPropagation();fn(v===k?"":k)}})));}
+function dkRow(x){const D=DK_SEC[x.sec];const c=x.campos||{};
+  const sub=[c.tag,c.tipo,c.local,c.regiao,c.resp,c.fornecedor,x.sec==="gar"&&garVenc(x)?"vence "+fmtDate(garVenc(x)):"",x.sec==="esp"&&espRes(x)?espRes(x):"",(x.docs||[]).length?(x.docs.length+" doc."):"",(x.fotos||[]).length?(x.fotos.length+" foto(s)"):"",x.ia?"IA: "+({conforme:"conforme",atencao:"atenção",nao_conforme:"não conforme",ok:"ok",pendente:"pendente"}[x.ia.status]||x.ia.status):""].filter(Boolean).join(" · ");
+  return el("div",{class:"li",style:"cursor:pointer;opacity:"+(x.aplica==="NA"?".55":"1"),onclick:()=>dkForm(x.sec,x)},aNa(x.aplica,v=>patch("dk",x.id,{aplica:v})),
+    el("div",{class:"main"},el("div",{class:"t",text:x.titulo}),sub?el("div",{class:"s",text:sub}):null),
+    x.aplica==="NA"?el("span",{class:"pill p-mute",text:"NA"}):el("span",{class:"pill "+(dkOk(x)?"p-ok":x.status===D.status[0]?"p-mute":"p-warn"),text:x.status||D.status[0]}));}
+const espRes=x=>{const c=x.campos||{};if(!(+c.esp_orig>0)||!(+c.esp_med>0))return"";const dg=(1-c.esp_med/c.esp_orig);return"desgaste "+pct(dg)+(c.limite?(dg*100>+c.limite?" · RENOVAR":" · dentro do limite"):"")};
+async function dkSeed(sec){const D=DK_SEC[sec];const ex=new Set(dkL(sec).map(x=>x.titulo));let n=0,o=dkL(sec).length;for(const[g,t]of D.modelo){if(ex.has(t))continue;if(await save("dk",uid("dk"),{sec,grupo:g,titulo:t,aplica:"",status:D.status[0],campos:{},ordem:++o,criado_por:ui.who,criado_em:new Date().toISOString()}))n++}toast(n?n+" item(ns) carregados. Marque A ou NA em cada um.":"Todos os itens do modelo já estão na lista.");}
+function dkPaste(sec){const D=DK_SEC[sec];sheet("Colar lista · "+D.nome,(b,close)=>{const ta=el("textarea",{rows:10,id:"dkp",placeholder:sec==="valv"?"Tipo ; Tag ; Localização ; Diâmetro (uma por linha). Ex.: Válvula de fundo ; V-01 ; Caixa de mar BB ; 300 mm":"Grupo ; Título (uma linha por item). O grupo é opcional."});
+  b.append(el("div",{class:"sub",text:"Copie do Excel ou do PDF e cole. Cada linha vira um item; dá para colar vários parecidos."}),ta,el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Criar itens",onclick:async()=>{let n=0,o=dkL(sec).length;
+    for(const l of ta.value.split(/\r?\n/)){const p=l.split(/\t|;/).map(s=>s.trim());if(!p.join(""))continue;let d;
+      if(sec==="valv"){const tp=/buj/i.test(p[0])?"Bujão":/costado/i.test(p[0])?"Válvula de costado":"Válvula de fundo";d={grupo:tp,titulo:(p[1]||p[0])+(p[2]?" · "+p[2]:""),campos:{tipo:tp,tag:p[1]||"",local:p[2]||"",diam:p[3]||""}}}
+      else d=p.length>1?{grupo:p[0],titulo:p.slice(1).join(" · "),campos:{}}:{grupo:"Geral",titulo:p[0],campos:{}};
+      if(await save("dk",uid("dk"),Object.assign(d,{sec,aplica:"A",status:D.status[0],ordem:++o,criado_por:ui.who,criado_em:new Date().toISOString()})))n++}close();toast(n+" item(ns) criados.")}})));});}
+function refDocsCard(m,keys){const dd=dkDocs();const c=el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Documentos de referência"}));
+  keys.forEach(k=>{const inp=anIn("rd_"+k,true);const st=el("span",{class:"sub"});inp.addEventListener("change",async()=>{if(!inp.files.length)return;const F=await subirArq([...inp.files],st);const n=Object.assign({},dkDocs());delete n.id;n[k]=(n[k]||[]).concat(F);n.em=new Date().toISOString();await save("config","dk_docs",n);toast(DK_DOCS[k]+" enviado.")});
+    c.append(el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:DK_DOCS[k]}),docList(dd[k])||el("div",{class:"s",text:"Não enviado"})),el("label",{class:"btn sm",for:"rd_"+k,text:(dd[k]||[]).length?"Trocar / acrescentar":"Enviar"}),inp,st))});
+  c.querySelectorAll("input[type=file]").forEach(i=>i.style.display="none");m.append(c);}
+
+/* ---------- formulário genérico ---------- */
+function dkForm(sec,x){if(!needWho())return;const D=DK_SEC[sec];sheet((x?"":"Novo item · ")+D.nome,(b,close)=>{const c=Object.assign({},x&&x.campos||{});
+  const ti=el("input",{id:"dk_t",value:x?x.titulo:"",placeholder:"Descrição do item"}),gr=el("input",{id:"dk_g",value:x?x.grupo||"":"",list:"dk_gl",placeholder:"Grupo"}),gl=el("datalist",{id:"dk_gl"},[...new Set(dkL(sec).map(y=>y.grupo).concat(D.modelo.map(y=>y[0])).filter(Boolean))].map(g=>el("option",{value:g})));
+  let ap=x?x.aplica:"A";const apW=el("div");const drawAp=()=>apW.replaceChildren(aNa(ap,v=>{ap=v;drawAp()}));drawAp();
+  const st=sel("dk_s",D.status,x?x.status:D.status[0]);
+  const F=D.campos.map(([k,l,t,ops])=>{const i=t==="select"?sel("dkc_"+k,ops,c[k]||""):el("input",{id:"dkc_"+k,type:t==="number"?"number":t==="date"?"date":"text",step:t==="number"?"any":null,value:c[k]!=null?c[k]:""});return[k,field(l,i),i]});
+  const fo=el("input",{type:"file",accept:"image/*",capture:"environment",multiple:true,id:"dk_f"}),dc=anIn("dk_d",true),rl=anIn("dk_r",true);const ob=el("textarea",{id:"dk_o",placeholder:"Observações"});ob.value=x?x.obs||"":"";
+  const stx=el("div",{class:"sub"}),er=el("div",{class:"err"});const iaBox=el("div");
+  const showIa=y=>{const r=y&&y.ia;iaBox.replaceChildren();if(!r)return;iaBox.append(el("div",{class:"notice "+({conforme:"ok",ok:"ok",atencao:"warn",nao_conforme:"bad",pendente:"bad"}[r.status]||"warn")},el("b",{text:"Especialista (IA): "+({conforme:"conforme",atencao:"atenção",nao_conforme:"não conforme",ok:"OK, pode liberar",pendente:"ainda pendente"}[r.status]||r.status)+". "}),r.resumo||r.motivo||""),
+    (r.achados||[]).length?el("ul",{style:"margin:4px 0 0 18px;font-size:13px"},r.achados.map(a=>el("li",{text:a.problema+(a.acao?" → "+a.acao:"")}))):null,(r.outras||[]).length?el("div",{class:"sub",text:"Outras checagens sugeridas: "+r.outras.join("; ")}):null,el("div",{class:"sub",text:"Análise de "+new Date(r.em).toLocaleString("pt-BR")}))};showIa(x);
+  const etapas=sec==="valv"?valvEtapasUI(x,c):null;
+  b.append(el("div",{class:"row"},el("b",{text:"Aplicado neste projeto?"}),apW),field("Item",ti),field("Grupo",gr),gl,field("Situação",st),...F.map(f=>f[1]),
+    etapas?etapas.node:null,
+    sec==="elh"&&/hélice/i.test(x?x.grupo||"":"")?el("div",{class:"notice",text:"Hélice: o teste de líquido penetrante e o polimento são itens próprios do grupo Hélice. Marque A ou NA em cada um; quando A, poste as fotos e o relatório."}):null,
+    D.fotos||D.iaFoto||D.abrir?el("div",{},el("h4",{text:sec==="elh"?"Fotos da medição sendo feita":sec==="flut"?"Fotos que comprovam o item (obrigatório para sanar)":"Fotos"}),docList(x&&x.fotos),fo):null,
+    D.docs?el("div",{},el("h4",{text:"Documento digital"}),docList(x&&x.docs),dc):null,
+    D.rel?el("div",{},el("h4",{text:"Relatório final"}),docList(x&&x.rel),rl):null,field("Observações",ob),iaBox,stx,er,
+    el("div",{class:"row",style:"flex-wrap:wrap"},x&&(isPlan()||canAdmin())?el("button",{class:"btn sm bad",text:"Excluir",onclick:async()=>{if(confirm("Excluir este item?")&&await remove("dk",x.id))close()}}):null,el("span",{class:"spacer"}),
+      x&&(D.ia||D.iaFoto)?el("button",{class:"btn",text:D.iaFoto?"Verificar foto com IA":"Analisar documento com IA",onclick:async ev=>{const bt=ev.currentTarget;bt.disabled=true;bt.textContent="Analisando…";const r=await dkIA(S.dk.get(x.id)||x);bt.disabled=false;bt.textContent=D.iaFoto?"Verificar foto com IA":"Analisar documento com IA";if(r)showIa(S.dk.get(x.id))}}):null,
+      el("button",{class:"btn pri",text:"Salvar",onclick:async ev=>{const bt=ev.currentTarget;if(!ti.value.trim()){er.textContent="Descreva o item.";return}
+        F.forEach(([k,,i])=>{c[k]=i.type==="number"?(i.value===""?null:+i.value):i.value});
+        if(D.ok.includes(st.value)&&ap!=="NA"){if(sec==="flut"&&!((x&&x.fotos||[]).length||fo.files.length)){er.textContent="Para sanar, poste a foto que comprova o item.";return}
+          if(D.rel&&sec==="elh"&&!((x&&x.rel||[]).length||rl.files.length)){er.textContent="Para concluir, poste o relatório do serviço.";return}}
+        if(sec==="elh"&&st.value==="Em execução"&&!((x&&x.fotos||[]).length||fo.files.length)){er.textContent="Ao abrir o serviço, poste a foto da medição sendo realizada.";return}
+        bt.disabled=true;if(etapas)await etapas.up(stx);const FO=fo.files.length?await uploadPhotos([...fo.files],stx):[],DC=dc.files.length?await subirArq([...dc.files],stx):[],RL=rl.files.length?await subirArq([...rl.files],stx):[];
+        const d=Object.assign({},x||{},{sec,grupo:gr.value.trim()||"Geral",titulo:ti.value.trim(),aplica:ap,status:st.value,campos:c,obs:ob.value.trim(),fotos:((x&&x.fotos)||[]).concat(FO),docs:((x&&x.docs)||[]).concat(DC),rel:((x&&x.rel)||[]).concat(RL),
+          etapas:etapas?etapas.get():(x&&x.etapas),atualizado_por:ui.who,atualizado_em:new Date().toISOString(),id:null});
+        if(!x){d.criado_por=ui.who;d.criado_em=d.atualizado_em;d.ordem=dkL(sec).length+1}
+        if(etapas){const E=d.etapas||{};const st_=/buj/i.test(c.tipo||"")?["Retirado","Recolocado","Testado"]:["Aberta / removida","Inspecionada","Testada","Montada e fechada"];const n_=st_.filter(k=>E[k]&&E[k].em).length;d.status=n_===st_.length?"Concluído":n_?"Em andamento":"Pendente";}
+        if(sec==="flut"&&FO.length&&d.status==="Pendente")d.status="Foto enviada";if(sec==="elh"&&FO.length&&d.status==="Não iniciado")d.status="Em execução";
+        if(D.docs&&DC.length&&sec==="classe"&&d.status==="Pendente")d.status="Recebido";
+        const id=x?x.id:uid("dk");if(await save("dk",id,d)){close();toast("Item salvo.");if(sec==="flut"&&FO.length&&dkDocs().arranjo)setTimeout(()=>{if(confirm("Pedir ao especialista (IA) para conferir a foto com o arranjo geral agora?"))dkIA(S.dk.get(id))},200)}else bt.disabled=false;}})));});}
+function valvEtapasUI(x,c){const tipo=()=>(document.getElementById("dkc_tipo")||{}).value||c.tipo||"Válvula de fundo";const E=Object.assign({},x&&x.etapas||{});const box=el("div");const ins={};
+  const steps=()=>/buj/i.test(tipo())?["Retirado","Recolocado","Testado"]:["Aberta / removida","Inspecionada","Testada","Montada e fechada"];
+  const draw=()=>{box.replaceChildren(el("h4",{text:"Etapas (foto em cada uma)"}),...steps().map((s,i)=>{const e=E[s]||{};const cb=el("input",{type:"checkbox",id:"vs_"+i});cb.checked=!!e.em;cb.addEventListener("change",()=>{E[s]=cb.checked?Object.assign({},e,{em:e.em||new Date().toISOString(),por:ui.who}):null});
+    const f=el("input",{type:"file",accept:"image/*",capture:"environment",id:"vf_"+i});ins[s]=f;return el("div",{class:"li"},el("label",{for:"vs_"+i,class:"row"},cb,el("b",{text:s})),el("div",{class:"main"},docList(e.fotos),e.em?el("div",{class:"s",text:new Date(e.em).toLocaleString("pt-BR")+" · "+nameOf(e.por)}):null),f)}))};
+  setTimeout(()=>{const t=document.getElementById("dkc_tipo");t&&t.addEventListener("change",draw)},0);draw();
+  return{node:box,get:()=>E,pend:ins,async up(stx){for(const[s,f]of Object.entries(ins))if(f.files.length&&E[s]){const r=await uploadPhotos([...f.files],stx);E[s].fotos=(E[s].fotos||[]).concat(r)}}};}
+
+/* ---------- especialista (IA) ---------- */
+async function fileBlob(a){try{const u=safeUrl(a.url);if(!u)return null;const r=await fetch(u);if(!r.ok)return null;return await r.blob()}catch(e){return null}}
+async function dkIA(x){const s=await getSample();if(!s){toast("O especialista (IA) ainda não está ligado neste site. Veja Engenharia › Docagem de classe › Documentos.");return null}
+  const D=DK_SEC[x.sec];const P=PRJ();const imgs=[],files=[];
+  const pega=async(L,max)=>{for(const a of (L||[])){if(imgs.length+files.length>=max)break;const bl=await fileBlob(a);if(!bl)continue;if(/^image\//.test(bl.type))imgs.push(bl);else if(/pdf/.test(bl.type))files.push(bl)}};
+  let prompt;
+  if(D.iaFoto){await pega(dkDocs().arranjo,1);await pega(x.fotos,5);
+    prompt=["Você é especialista em docagem naval revisando a liberação para flutuação (encher o dique) do navio "+P.navio+" no "+P.local+".",
+      "Item a verificar: \""+x.titulo+"\""+(x.campos&&x.campos.local?" no local "+x.campos.local:"")+".","A primeira imagem (ou PDF) é o arranjo geral do navio; as demais são as fotos tiradas no dique para comprovar o item.",
+      "Confira se as fotos mostram o item concluído, no local compatível com o arranjo geral, sem pendência visível. Não invente: se a foto não permitir confirmar, diga que está pendente e o que fotografar.",
+      'Responda só com JSON: {"status":"ok"|"pendente","motivo":"1 a 2 frases","achados":[{"problema":"...","acao":"..."}]}. Em português.'].join("\n");}
+  else{await pega(x.docs,6);
+    prompt=["Você é especialista em docagem de classe e gestão de reparo naval (DD Spec, Classe, estaleiro, pintura, ânodos, válvulas de fundo) trabalhando para a Gávea Logística.",
+      "Projeto: "+JSON.stringify({navio:P.navio,cliente:P.cliente,estaleiro:P.local,entrada:cfg().entrada,dias:cfg().dias}),
+      "Item do checklist: \""+x.titulo+"\" (seção "+D.nome+", grupo "+(x.grupo||"-")+"). Dados lançados: "+JSON.stringify(x.campos||{})+(x.obs?". Observação: "+x.obs:""),
+      files.length||imgs.length?"Os anexos são o documento digital deste item. Leia e confira: se é o documento certo, se o navio, a data, a revisão e as assinaturas batem com o projeto, se há valores, unidades, somas ou referências inconsistentes, itens faltando e cláusulas em conflito.":"Não há anexo legível: avalie só os dados e diga qual documento precisa ser apresentado.",
+      "Não invente fatos. Aponte cada erro ou inconsistência com a ação para corrigir e indique outras checagens que um especialista faria para este item.",
+      'Responda só com JSON: {"status":"conforme"|"atencao"|"nao_conforme","resumo":"1 frase","achados":[{"problema":"...","acao":"..."}],"outras":["outra checagem 1","..."]}. Máximo 8 achados e 5 outras checagens, em português.'].join("\n");}
+  try{const r=await s.json(prompt,{images:imgs,files});const ia={status:String(r&&r.status||"atencao"),resumo:String(r&&(r.resumo||r.motivo)||"").slice(0,400),achados:(Array.isArray(r&&r.achados)?r.achados:[]).slice(0,8).map(a=>({problema:String(a.problema||"").slice(0,260),acao:String(a.acao||"").slice(0,260)})),
+      outras:(Array.isArray(r&&r.outras)?r.outras:[]).slice(0,5).map(String),em:new Date().toISOString(),anexos:imgs.length+files.length};
+    const p={ia};if(D.iaFoto&&ia.status==="ok"){p.status="Liberado";p.liberado_ia=true}await patch("dk",x.id,p);toast(D.iaFoto?(ia.status==="ok"?"IA: item liberado.":"IA: ainda pendente."):"Análise concluída.");return ia;}
+  catch(e){toast(e&&e.message&&/configur/i.test(e.message)?"O especialista (IA) ainda não está configurado no servidor.":"Não foi possível analisar agora.");return null}}
+
+/* ---------- flutuação: mapa no arranjo geral ---------- */
+function flutMapa(m,L){const ga=(dkDocs().arranjo||[]).find(f=>/^image\//.test(f.tipo||"")||/\.(jpe?g|png|webp)/i.test(f.url));
+  const c=el("div",{class:"card"},el("div",{class:"row"},el("h3",{style:"font-size:18px",text:"Mapa da flutuação"}),el("span",{class:"spacer"}),el("span",{class:"pill p-ok",text:"liberado"}),el("span",{class:"pill p-bad",text:"pendente"})));
+  if(!ga){c.append(el("div",{class:"empty",text:"Envie o arranjo geral como imagem (JPG/PNG) para ver o mapa. Se só tiver PDF, tire um print da vista de perfil/fundo."}));m.append(c);return}
+  const A=L.filter(x=>x.aplica!=="NA");const selP=ui.flutPos||"";
+  const wrap=el("div",{style:"position:relative;width:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line);cursor:"+(selP?"crosshair":"default")});const img=el("img",{src:safeUrl(ga.url),alt:"Arranjo geral",style:"display:block;width:100%"});wrap.append(img);
+  A.filter(x=>x.pos).forEach(x=>wrap.append(el("button",{type:"button",title:x.titulo+" · "+x.status,"aria-label":x.titulo,onclick:e=>{e.stopPropagation();dkForm("flut",x)},
+    style:"position:absolute;left:"+x.pos.x+"%;top:"+x.pos.y+"%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);background:"+(dkOk(x)?"#1c8a4e":"#c0362c")})));
+  wrap.addEventListener("click",async e=>{if(!ui.flutPos)return;const r=wrap.getBoundingClientRect();const x=Math.round((e.clientX-r.left)/r.width*1000)/10,y=Math.round((e.clientY-r.top)/r.height*1000)/10;const id=ui.flutPos;ui.flutPos="";await patch("dk",id,{pos:{x,y}});});
+  const s=sel("fp_s",[["","Posicionar item no mapa…"]].concat(A.map(x=>[x.id,(x.pos?"✓ ":"")+x.titulo])),selP);s.addEventListener("change",()=>{ui.flutPos=s.value;render()});
+  c.append(el("div",{class:"row"},s,selP?el("span",{class:"sub",text:"Agora toque no ponto do arranjo geral."}):null),wrap,el("div",{class:"sub",text:A.filter(x=>!x.pos).length+" item(ns) aplicados ainda sem posição no mapa."}));m.append(c);}
+function flutLiberar(m,L){const f=S.config.get("dk_flut")||{};const A=L.filter(x=>x.aplica!=="NA");const pend=A.filter(x=>!dkOk(x));const vp=dkL("valv").filter(x=>x.aplica!=="NA"&&!dkOk(x));
+  if(f.liberado_em){m.append(el("div",{class:"notice ok",text:"Flutuação liberada em "+new Date(f.liberado_em).toLocaleString("pt-BR")+" por "+nameOf(f.por)+"."}));return}
+  m.append(el("div",{class:"card"},el("div",{class:"row"},el("div",{class:"main"},el("b",{text:pend.length||vp.length?"Flutuação bloqueada":"Tudo liberado"}),
+      el("div",{class:"sub",text:(pend.length?pend.length+" item(ns) do checklist pendente(s). ":"")+(vp.length?vp.length+" válvula(s)/bujão(ões) sem concluir.":"")+(!pend.length&&!vp.length?"Pode liberar o enchimento do dique.":"")})),
+    el("button",{class:"btn pri",text:"Liberar flutuação",disabled:pend.length||vp.length||!A.length?true:null,onclick:async()=>{if(confirm("Confirmar a liberação para encher o dique?")&&await save("config","dk_flut",{liberado_em:new Date().toISOString(),por:ui.who}))toast("Flutuação liberada.")}}))));}
+
+/* ---------- utilidades do estaleiro (lançamento unitário para a PPU) ----------
+   util_lanc {tipo, evento, ponto, ini{data,hora,leitura,fotos}, fim{...}, qtd, un, ppu, status Aberto|Encerrado, residuo{tipo,classe}, residuo_id, obs, autor_id}
+   config.util_cfg {tipo:{ppu, un, preco}} */
+const UTIL_T={"Rebocador":{un:"un",evento:true,foto:"Foto do rebocador na manobra"},"Dock master / prático":{un:"un",evento:true,foto:"Foto do dock master na manobra"},
+  "Água":{un:"m³",leitura:"Hidrômetro (m³)",foto:"Foto do hidrômetro"},"Ar comprimido":{un:"h",ponto:true,foto:"Foto do ponto de ar"},"Energia elétrica":{un:"h",ponto:true,leitura:"Medidor (kWh, opcional)",foto:"Foto do ponto / medidor"},
+  "Guindaste do estaleiro":{un:"h",ponto:true,foto:"Foto do guindaste"},"Diária de dique":{un:"dia",foto:"Foto do navio no dique"},"Diária de cais":{un:"dia",foto:"Foto do navio no cais"},"Retirada de resíduos":{un:"kg",residuo:true,foto:"Foto do resíduo para retirada"}};
+const utilCfg=()=>S.config.get("util_cfg")||{};
+function utilQtd(u){const t=UTIL_T[u.tipo]||{};if(u.qtd!=null&&u.qtd!=="")return +u.qtd;if(t.evento)return 1;if(!u.fim)return 0;
+  if(t.leitura&&u.ini&&u.fim&&u.ini.leitura!=null&&u.fim.leitura!=null&&u.fim.leitura!==""&&u.tipo==="Água")return Math.max(0,+u.fim.leitura-+u.ini.leitura);
+  const a=new Date(u.ini.data+"T"+(u.ini.hora||"00:00")),b=new Date(u.fim.data+"T"+(u.fim.hora||"00:00"));const h=Math.max(0,(b-a)/36e5);return t.un==="dia"?Math.round(h/24*100)/100:Math.round(h*10)/10;}
+function utilView(m){const L=arr("util_lanc").sort((a,b)=>String((b.ini||{}).data||"").localeCompare((a.ini||{}).data||""));const ab=L.filter(u=>u.status==="Aberto");const cf=utilCfg();
+  m.append(el("div",{class:"notice",text:"Tudo que o estaleiro fornece vira lançamento unitário para a PPU de cobrança, com evidência: foto no início e no fim do fornecimento (hidrômetro, ponto de ar, ponto de energia), foto do rebocador e do dock master na docagem e na desdocagem. Cada lançamento gera a papeleta para assinatura."}));
+  const T={};L.filter(u=>u.status==="Encerrado").forEach(u=>{const k=u.tipo;T[k]=(T[k]||0)+utilQtd(u)});
+  m.append(el("div",{class:"kpis"},kpi(ab.length,"Fornecimentos abertos",ab.length?"var(--warn)":null),...Object.entries(T).slice(0,6).map(([k,v])=>kpi(nf.format(v)+" "+(UTIL_T[k]||{}).un,k)),kpi(arr("residuos").filter(r=>r.origem_util&&!r.mtr).length,"Retiradas sem manifesto",arr("residuos").some(r=>r.origem_util&&!r.mtr)?"var(--bad)":null)));
+  m.append(el("div",{class:"row",style:"flex-wrap:wrap"},Object.keys(UTIL_T).map(k=>el("button",{class:"btn sm",text:"+ "+k,onclick:()=>formUtil(null,k)})),canAdmin()||isPlan()?el("button",{class:"btn sm",text:"Itens da PPU de cobrança",onclick:formUtilCfg}):null));
+  if(ab.length)m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Fornecimentos abertos"}),el("div",{class:"list"},ab.map(u=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:u.tipo+(u.ponto?" · "+u.ponto:"")}),el("div",{class:"s",text:"Desde "+fmtDate(u.ini.data)+" "+u.ini.hora+(u.ini.leitura!=null&&u.ini.leitura!==""?" · leitura "+u.ini.leitura:"")})),el("button",{class:"btn sm pri",text:"Encerrar",onclick:()=>formUtil(u,u.tipo,true)}))))));
+  const P={};L.filter(u=>u.status==="Encerrado").forEach(u=>{const k=(cf[u.tipo]||{}).ppu||"(sem item da PPU)";const g=P[k]=P[k]||{q:0,un:(UTIL_T[u.tipo]||{}).un,tipos:new Set(),v:0};const q=utilQtd(u);g.q+=q;g.tipos.add(u.tipo);g.v+=q*(+((cf[u.tipo]||{}).preco)||0)});
+  if(Object.keys(P).length)m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Resumo por item da PPU de cobrança"}),el("div",{class:"tbl"},el("table",{},el("thead",{},el("tr",{},["Item PPU","Utilidade","Quantidade","Valor"].map((h,i)=>el("th",{class:i>1?"r":null,text:h})))),
+    el("tbody",{},Object.entries(P).map(([k,g])=>el("tr",{},el("td",{class:"mono",text:k}),el("td",{text:[...g.tipos].join(", ")}),el("td",{class:"r num",text:nf.format(g.q)+" "+g.un}),el("td",{class:"r num",text:g.v?brl.format(g.v):"—"}))))))));
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Lançamentos"}),L.length?el("div",{class:"list"},L.slice(0,80).map(u=>el("div",{class:"li",style:"cursor:pointer",onclick:()=>formUtil(u,u.tipo,u.status==="Aberto")},el("div",{class:"main"},el("div",{class:"t",text:u.tipo+(u.evento?" · "+u.evento:"")+(u.ponto?" · "+u.ponto:"")}),
+    el("div",{class:"s",text:fmtDate((u.ini||{}).data)+(u.fim?" → "+fmtDate(u.fim.data):"")+" · "+nf.format(utilQtd(u))+" "+(UTIL_T[u.tipo]||{}).un+((cf[u.tipo]||{}).ppu?" · PPU "+cf[u.tipo].ppu:"")})),
+    el("span",{class:"pill "+(u.status==="Aberto"?"p-warn":"p-ok"),text:u.status}),el("button",{class:"btn sm",text:"Papeleta",onclick:e=>{e.stopPropagation();abrirHtml(papeletaHTML(u))}})))):el("div",{class:"empty",text:"Nenhum lançamento ainda."})));}
+function formUtil(u,tipo,fechar){if(!needWho())return;const t=UTIL_T[tipo];sheet((fechar?"Encerrar · ":u?"":"Novo · ")+tipo,(b,close)=>{const ini=u&&u.ini||{},fim=u&&u.fim||{};const now=nowHM();
+  const ev=t.evento?sel("ut_e",["Docagem","Desdocagem","Manobra no cais","Outro"],u?u.evento:"Docagem"):null,po=t.ponto?el("input",{id:"ut_p",value:u?u.ponto||"":"",placeholder:"Ex.: ponto de ar 3 · dique BB"}):null;
+  const di=el("input",{id:"ut_di",type:"date",value:ini.data||ui.date}),hi=el("input",{id:"ut_hi",type:"time",value:ini.hora||now}),li=t.leitura?nInput("ut_li",ini.leitura,"Leitura no início"):null,fi=el("input",{type:"file",accept:"image/*",capture:"environment",multiple:true,id:"ut_fi"});
+  const df=el("input",{id:"ut_df",type:"date",value:fim.data||ui.date}),hf=el("input",{id:"ut_hf",type:"time",value:fim.hora||now}),lf=t.leitura?nInput("ut_lf",fim.leitura,"Leitura no fim"):null,ff=el("input",{type:"file",accept:"image/*",capture:"environment",multiple:true,id:"ut_ff"});
+  const q=nInput("ut_q",u&&u.qtd!=null?u.qtd:"",t.evento?"1":"Opcional: preenche sozinho");const rt=t.residuo?sel("ut_rt",RES_TIPOS.map(x=>x[0]),u&&u.residuo?u.residuo.tipo:RES_TIPOS[0][0]):null,ru=t.residuo?sel("ut_ru",["kg","t","m³","L","big bag","tambor 200 L","caçamba"],u&&u.un||"kg"):null;
+  const ob=el("input",{id:"ut_o",value:u?u.obs||"":""});const stx=el("div",{class:"sub"}),er=el("div",{class:"err"});const unico=t.evento||t.residuo;
+  b.append(ev?field("Evento",ev):null,po?field("Ponto",po):null,rt?el("div",{class:"frow"},field("Tipo de resíduo",rt),field("Unidade",ru)):null,
+    el("h4",{text:unico?"Registro":"Início do fornecimento"}),el("div",{class:"frow"},field("Data",di),field("Hora",hi),li?field(t.leitura,li):null),docList(ini.fotos),field(t.foto+(unico?"":" (início)"),fi),
+    unico?null:el("h4",{text:"Fim do fornecimento"}),unico?null:(fechar||u&&u.fim?el("div",{},el("div",{class:"frow"},field("Data",df),field("Hora",hf),lf?field(t.leitura,lf):null),docList(fim.fotos),field(t.foto+" (fim)",ff)):el("div",{class:"sub",text:"Salve agora; quando o fornecimento terminar, use Encerrar e poste a foto do fim."})),
+    field(t.residuo?"Quantidade descartada":"Quantidade (opcional)",q),field("Observação",ob),stx,er,
+    el("div",{class:"row"},u&&(isPlan()||canAdmin())?el("button",{class:"btn sm bad",text:"Excluir",onclick:async()=>{if(confirm("Excluir este lançamento?")&&await remove("util_lanc",u.id))close()}}):null,el("span",{class:"spacer"}),el("button",{class:"btn pri",text:fechar?"Encerrar fornecimento":"Salvar",onclick:async ev2=>{const bt=ev2.currentTarget;
+      if(!((ini.fotos||[]).length||fi.files.length)){er.textContent="Poste a foto de evidência"+(unico?"":" do início")+".";return}
+      if(fechar&&!((fim.fotos||[]).length||ff.files.length)){er.textContent="Poste a foto do fim do fornecimento.";return}
+      if(t.residuo&&!(+q.value>0)){er.textContent="Informe a quantidade descartada.";return}
+      if(t.leitura&&tipo==="Água"&&fechar&&lf.value!==""&&+lf.value<+li.value){er.textContent="A leitura final não pode ser menor que a inicial.";return}
+      bt.disabled=true;const FI=fi.files.length?await uploadPhotos([...fi.files],stx):[],FF=ff.files.length?await uploadPhotos([...ff.files],stx):[];
+      const d=Object.assign({},u||{},{tipo,evento:ev?ev.value:"",ponto:po?po.value.trim():"",ini:{data:di.value,hora:hi.value,leitura:li?numOrNull(li):null,fotos:(ini.fotos||[]).concat(FI)},
+        un:t.residuo?ru.value:t.un,qtd:q.value===""?(t.evento?1:null):+q.value,obs:ob.value.trim(),autor_id:u?u.autor_id:ui.who,id:null});
+      if(unico){d.status="Encerrado";d.fim=d.ini}else if(fechar||u&&u.fim){d.fim={data:df.value,hora:hf.value,leitura:lf?numOrNull(lf):null,fotos:(fim.fotos||[]).concat(FF),por:ui.who};d.status="Encerrado"}else d.status="Aberto";
+      if(t.residuo)d.residuo={tipo:rt.value,classe:(RES_TIPOS.find(x=>x[0]===rt.value)||[])[1]||""};
+      const id=u?u.id:uid("ut");if(t.residuo&&!d.residuo_id){const rid=uid("rs");d.residuo_id=rid;await save("residuos",rid,{data:di.value,tipo:rt.value,classe:d.residuo.classe,qtd:+q.value,un:ru.value,status:"Armazenado",mtr:"",cdf:"",origem_util:id,obs:"Solicitação de retirada pela aba Engenharia › Utilidades. Pendente: receber o manifesto (MTR).",fotos:d.ini.fotos,autor_id:ui.who})}
+      if(await save("util_lanc",id,d)){close();toast(t.residuo?"Solicitação de retirada registrada. Fica pendente receber o manifesto em HSEQ › Resíduos.":d.status==="Aberto"?"Fornecimento aberto.":"Lançamento salvo.")}else bt.disabled=false;}})));});}
+function formUtilCfg(){const c=Object.assign({},utilCfg());sheet("Itens da PPU de cobrança por utilidade",(b,close)=>{const R=Object.keys(UTIL_T).map(k=>{const x=c[k]||{};const p=el("input",{value:x.ppu||"",placeholder:"Item PPU","aria-label":"Item PPU "+k}),v=el("input",{type:"number",step:"0.01",value:x.preco||"",placeholder:"R$ / "+UTIL_T[k].un,"aria-label":"Preço "+k});return[k,p,v]});
+  b.append(el("div",{class:"sub",text:"Diga em qual item da PPU de cobrança cada utilidade entra e, se quiser, o preço unitário. Os lançamentos somam por item."}),...R.map(([k,p,v])=>el("div",{class:"frow"},el("b",{style:"flex:1",text:k}),p,v)),
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{const o={};R.forEach(([k,p,v])=>o[k]={ppu:p.value.trim(),preco:v.value===""?null:+v.value});if(await save("config","util_cfg",o)){close();toast("Itens salvos.")}}})));});}
+function papeletaHTML(u){const P=PRJ();const t=UTIL_T[u.tipo]||{};const U=f=>new URL(f,location.href).href;const ph=L=>(L||[]).slice(0,2).map(f=>'<img src="'+escH(safeUrl(f.url))+'">').join("");
+  return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Papeleta · '+escH(u.tipo)+'</title><style>@page{size:A4;margin:12mm}body{font-family:Arial,sans-serif;font-size:10pt;color:#111}.hd{display:flex;align-items:center;gap:10px;border-bottom:2px solid #12324f;padding-bottom:4px}.hd img{height:12mm}h1{font-size:14pt;color:#12324f;margin:0;flex:1}table{width:100%;border-collapse:collapse;margin:3mm 0}td,th{border:1px solid #333;padding:1.5mm 2mm;text-align:left}th{background:#dfe6ee;width:35%}.ph{display:grid;grid-template-columns:1fr 1fr;gap:3mm}.ph img{width:100%;height:55mm;object-fit:cover;border:1px solid #333}.ass{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:14mm}.ass div{border-top:1px solid #333;text-align:center;padding-top:1mm;font-size:9pt}.nt{font-size:8pt;color:#555}</style></head><body>'+
+    '<div class="hd"><img src="'+U("img/rel-logo-p.jpg")+'"><h1>PAPELETA DE FORNECIMENTO · '+escH(u.tipo.toUpperCase())+'</h1><span>Nº '+escH(String(u.id).slice(-6).toUpperCase())+'</span></div>'+
+    '<table><tr><th>Projeto</th><td>'+escH(DOC())+'</td></tr><tr><th>Navio / local</th><td>'+escH(P.navio+" · "+P.local)+'</td></tr>'+(u.evento?'<tr><th>Evento</th><td>'+escH(u.evento)+'</td></tr>':"")+(u.ponto?'<tr><th>Ponto</th><td>'+escH(u.ponto)+'</td></tr>':"")+
+    '<tr><th>Início</th><td>'+fmtDate(u.ini.data)+' '+escH(u.ini.hora||"")+(u.ini.leitura!=null&&u.ini.leitura!==""?" · leitura "+u.ini.leitura:"")+'</td></tr>'+(u.fim&&u.fim!==u.ini&&!t.evento&&!t.residuo?'<tr><th>Fim</th><td>'+fmtDate(u.fim.data)+' '+escH(u.fim.hora||"")+(u.fim.leitura!=null&&u.fim.leitura!==""?" · leitura "+u.fim.leitura:"")+'</td></tr>':"")+
+    (u.residuo?'<tr><th>Resíduo</th><td>'+escH(u.residuo.tipo+" · classe "+(u.residuo.classe||"—"))+'</td></tr>':"")+'<tr><th>Quantidade</th><td><b>'+nf.format(utilQtd(u))+" "+escH(u.un||t.un||"")+'</b></td></tr><tr><th>Item da PPU</th><td>'+escH((utilCfg()[u.tipo]||{}).ppu||"—")+'</td></tr>'+(u.obs?'<tr><th>Observação</th><td>'+escH(u.obs)+'</td></tr>':"")+'</table>'+
+    '<div class="ph">'+ph(u.ini.fotos)+(u.fim&&u.fim!==u.ini?ph(u.fim.fotos):"")+'</div><div class="ass"><div>Gávea Logística</div><div>Estaleiro / fornecedor</div></div><div class="ass"><div>Cliente / armador</div><div>Data</div></div><p class="nt">Modelo provisório Gávea; será substituído pelo padrão de papeleta da Gávea.</p></body></html>';}
+
+/* ---------- databook ---------- */
+function bookView(m){const secs=Object.keys(DK_SEC);const ck={};
+  m.append(el("div",{class:"notice",text:"Databook completo do projeto: capa, índice e cada seção com status, documentos (links) e fotos. Abra, confira e salve em PDF; o arquivo ISO também guarda uma cópia no Drive quando estiver ligado."}));
+  const ex=[["wl","Work list e aceites do cliente"],["eq","Equipamentos: recebimento, liberação, devolução e comparativos"],["res","Resíduos (MTR/CDF)"],["util","Utilidades do estaleiro"],["nc","Não conformidades"]];
+  const box=el("div",{class:"checks"},secs.map(k=>{const c=el("input",{type:"checkbox",id:"bk_"+k});c.checked=dkL(k).length>0;ck[k]=c;return el("label",{for:c.id},c,DK_SEC[k].nome+" ("+dkL(k).length+")")}).concat(ex.map(([k,l])=>{const c=el("input",{type:"checkbox",id:"bk_"+k});c.checked=true;ck[k]=c;return el("label",{for:c.id},c,l)})));
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"O que entra no databook"}),box,el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Gerar databook",onclick:()=>abrirHtml(bookHTML(Object.keys(ck).filter(k=>ck[k].checked)))}))));}
+function dkHTML(sec){return bookHTML([sec],true)}
+function bookHTML(keys,simples){const P=PRJ();const U=f=>new URL(f,location.href).href;const lnk=L=>(L||[]).filter(f=>f&&f.url).map(f=>/^image\//.test(f.tipo||"")||!f.nome?'<img class="th" src="'+escH(safeUrl(f.url))+'">':'<a href="'+escH(safeUrl(f.url))+'">'+escH(f.nome)+'</a>').join(" ");
+  const parts=[];let n=0;
+  keys.forEach(k=>{if(DK_SEC[k]){const D=DK_SEC[k];const L=dkL(k);if(!L.length)return;n++;
+      parts.push([n+". "+D.nome,'<table><thead><tr><th>Item</th><th>A/NA</th><th>Situação</th><th>Dados</th><th>Evidências</th></tr></thead><tbody>'+L.map(x=>'<tr><td><b>'+escH(x.titulo)+'</b><br><span class="g">'+escH(x.grupo||"")+'</span></td><td>'+escH(x.aplica||"—")+'</td><td>'+escH(x.aplica==="NA"?"—":x.status||"")+(x.ia?'<br><span class="g">IA: '+escH(x.ia.status)+'</span>':"")+'</td><td>'+escH(Object.entries(x.campos||{}).filter(([a,b])=>b!==""&&b!=null).map(([a,b])=>a+": "+b).join(" · "))+(x.obs?'<br>'+escH(x.obs):"")+'</td><td>'+lnk((x.docs||[]).concat(x.rel||[]))+" "+lnk((x.fotos||[]).slice(0,3))+'</td></tr>').join("")+'</tbody></table>']);}
+    else if(k==="wl"&&arr("worklist").length){n++;parts.push([n+". Work list e aceites",'<table><thead><tr><th>Item</th><th>Descrição</th><th>Situação</th><th>Aceite</th></tr></thead><tbody>'+wlL().map(x=>'<tr><td>'+escH(x.item)+'</td><td>'+escH(x.descricao)+'</td><td>'+escH(x.status)+'</td><td>'+(x.aceite?escH(x.aceite.nome+" · "+fmtDate(x.aceite.em.slice(0,10))):"")+'</td></tr>').join("")+'</tbody></table>'])}
+    else if(k==="eq"&&arr("eq_checks").length){n++;parts.push([n+". Equipamentos",'<table><thead><tr><th>Equipamento</th><th>Chegada</th><th>Liberação</th><th>Entrega</th><th>NC</th></tr></thead><tbody>'+eqVis().map(e=>{const mm=mobOf(e.id)||{};const l=ckOf(e.id,"liberacao")[0];return'<tr><td>'+escH(e.codigo+" · "+e.descricao)+'</td><td>'+(mm.chegada?fmtDate(mm.chegada):"")+'</td><td>'+(l?escH(l.resultado):"")+'</td><td>'+(mm.entrega?fmtDate(mm.entrega):"")+'</td><td>'+arr("eq_checks").filter(c=>c.equip_id===e.id&&c.nc).length+'</td></tr>'}).join("")+'</tbody></table>'])}
+    else if(k==="res"&&arr("residuos").length){n++;parts.push([n+". Resíduos",'<table><thead><tr><th>Data</th><th>Tipo</th><th>Qtd</th><th>MTR</th><th>CDF</th><th>Situação</th></tr></thead><tbody>'+arr("residuos").map(r=>'<tr><td>'+fmtDate(r.data)+'</td><td>'+escH(r.tipo)+'</td><td>'+nf.format(r.qtd)+" "+escH(r.un)+'</td><td>'+escH(r.mtr||"PENDENTE")+'</td><td>'+escH(r.cdf||"")+'</td><td>'+escH(r.status)+'</td></tr>').join("")+'</tbody></table>'])}
+    else if(k==="util"&&arr("util_lanc").length){n++;parts.push([n+". Utilidades do estaleiro",'<table><thead><tr><th>Tipo</th><th>Início</th><th>Fim</th><th>Qtd</th><th>PPU</th></tr></thead><tbody>'+arr("util_lanc").map(u=>'<tr><td>'+escH(u.tipo+(u.ponto?" · "+u.ponto:"")+(u.evento?" · "+u.evento:""))+'</td><td>'+fmtDate(u.ini.data)+'</td><td>'+(u.fim?fmtDate(u.fim.data):"aberto")+'</td><td>'+nf.format(utilQtd(u))+" "+escH(u.un||"")+'</td><td>'+escH((utilCfg()[u.tipo]||{}).ppu||"")+'</td></tr>').join("")+'</tbody></table>'])}
+    else if(k==="nc"&&arr("ncs").length){n++;parts.push([n+". Não conformidades",'<table><thead><tr><th>Nº</th><th>Data</th><th>Tipo</th><th>Descrição</th><th>Situação</th></tr></thead><tbody>'+arr("ncs").map(x=>'<tr><td>'+escH(x.numero||"")+'</td><td>'+fmtDate(x.data)+'</td><td>'+escH(x.tipo||"")+'</td><td>'+escH(x.descricao||x.titulo||"")+'</td><td>'+escH(x.status||x.situacao||"")+'</td></tr>').join("")+'</tbody></table>'])}});
+  const capa=simples?"":'<section class="pg capa"><img src="'+U("img/rel-logo.png")+'" class="lg"><h1>DATABOOK DO PROJETO</h1><h2>'+escH(P.navio)+'</h2><p>'+escH(DOC())+'<br>Cliente: '+escH(P.cliente)+'<br>Local: '+escH(P.local)+'<br>Emitido em '+fmtDate(todayISO())+'</p></section><section class="pg"><h2>Índice</h2><ol>'+parts.map(p=>'<li>'+escH(p[0].replace(/^\d+\.\s*/,""))+'</li>').join("")+'</ol></section>';
+  return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Databook · '+escH(P.navio)+'</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;font-size:9pt;color:#111;margin:0}.pg{page-break-after:always;padding:6mm 0}.capa{text-align:center;padding-top:40mm}.capa .lg{width:110mm}.capa h1{color:#12324f;font-size:22pt}h2{color:#12324f;font-size:13pt;border-bottom:2px solid #2e8b57;padding-bottom:1mm}table{width:100%;border-collapse:collapse;margin:2mm 0 6mm}th,td{border:1px solid #444;padding:1mm 1.5mm;vertical-align:top;text-align:left}th{background:#dfe6ee}.g{color:#666;font-size:8pt}.th{width:22mm;height:16mm;object-fit:cover;border:1px solid #999;margin:1px}a{color:#2563a8}</style></head><body>'+capa+parts.map(p=>'<section class="pg"><h2>'+escH(p[0])+'</h2>'+p[1]+'</section>').join("")+(parts.length?"":'<p>Nenhum dado nas seções escolhidas.</p>')+'</body></html>';}
+
+/* ---------- importação de outros sistemas ---------- */
+const IMP_SYN={titulo:/^(titulo|title|descricao|description|nome|name|work order|wo title|servico|tarefa|task|card)/,item:/^(item|codigo|code|id|numero|number|wo|os|ordem|job|ref)/,status:/^(status|situacao|fase|phase|stage)/,resp:/^(responsavel|assignee|owner|resp)/,prazo:/^(prazo|due|vencimento|deadline|data limite|end date)/,local:/^(local|location|area|compartment|compartimento)/,grupo:/^(grupo|group|categoria|category|disciplina|discipline|sistema|system)/};
+function engImport(m){m.append(el("div",{class:"notice",text:"Traga listas de outros sistemas (UniSea Maindeck, TMaster, Pipefy, planilhas do cliente ou do estaleiro). Exporte em CSV ou Excel, escolha o destino e o app reconhece as colunas de título, código, situação, responsável, prazo, local e grupo."}));
+  const fo=sel("im_o",["UniSea Maindeck","TMaster","Pipefy","Planilha do cliente","Planilha do estaleiro","Outro"],"UniSea Maindeck");const de=sel("im_d",[["worklist","Work list (Serviços)"],["dk:proj","Engenharia › Projetos e análises"],["dk:pend","Pendências de Classe"],["dk:valv","Válvulas e bujões"],["dk:gar","Garantias"],["dk:classe","Documentos de classe"]],"worklist");
+  const f=el("input",{type:"file",id:"im_f",accept:".csv,.xlsx,.xls,text/csv"});const ta=el("textarea",{id:"im_t",rows:6,placeholder:"…ou cole aqui as linhas copiadas (com a linha de títulos)"});const out=el("div",{class:"sub"});let rows=null,map=null;
+  const prev=el("div");
+  const ler=async()=>{if(f.files[0]){const fl=f.files[0];if(/\.xls/i.test(fl.name)){const X=await loadXLSX();const wb=X.read(await fl.arrayBuffer(),{cellDates:true});return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false})}const t=await fl.text();return parseTab(t)}return ta.value.trim()?parseTab(ta.value):null};
+  const analisar=async()=>{rows=(await ler()||[]).filter(r=>r&&r.some(c=>String(c||"").trim()));if(rows.length<2){out.textContent="Preciso da linha de títulos e de pelo menos uma linha de dados.";return}
+    const H=rows[0].map(normN);map={};Object.entries(IMP_SYN).forEach(([k,re])=>{const i=H.findIndex(h=>re.test(h));if(i>=0)map[k]=i});if(map.titulo==null&&map.item!=null){map.titulo=map.item}
+    prev.replaceChildren(el("div",{class:"sub",text:(rows.length-1)+" linha(s). Colunas reconhecidas: "+(Object.entries(map).map(([k,i])=>k+" ← \""+rows[0][i]+"\"").join(" · ")||"nenhuma")}),
+      el("div",{class:"tbl"},el("table",{},el("tbody",{},rows.slice(1,6).map(r=>el("tr",{},["item","titulo","status","resp","prazo","local","grupo"].map(k=>el("td",{text:map[k]!=null?String(r[map[k]]||""):""}))))))));};
+  f.addEventListener("change",analisar);ta.addEventListener("change",analisar);
+  m.append(el("div",{class:"card",style:"display:flex;flex-direction:column;gap:8px"},el("div",{class:"frow"},field("Origem",fo),field("Destino",de)),f,ta,el("button",{class:"btn",text:"Analisar colunas",onclick:analisar}),prev,out,
+    el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Importar",onclick:async()=>{if(!rows)await analisar();if(!rows||rows.length<2||map.titulo==null){out.textContent="Não achei a coluna de título/descrição.";return}let n=0;const g=c=>map[c]!=null?String(rows.r[map[c]]||"").trim():"";
+      for(const r of rows.slice(1)){rows.r=r;const t=g("titulo");if(!t)continue;
+        if(de.value==="worklist"){const it=g("item")||String(n+1);const ex=wlL().find(x=>x.item===it);if(await save("worklist",ex?ex.id:uid("wl"),Object.assign({},ex||{status:"Pendente"},{item:it,descricao:t,frente:ex?ex.frente:g("grupo"),zona:g("local")||(ex&&ex.zona)||"",origem:fo.value,id:null})))n++}
+        else{const sec=de.value.slice(3);const D=DK_SEC[sec];const ex=dkL(sec).find(x=>x.ext_ref&&x.ext_ref===(fo.value+":"+g("item"))&&g("item"));
+          const d=Object.assign({},ex||{sec,aplica:"A",status:D.status[0],ordem:dkL(sec).length+n+1,criado_por:ui.who,criado_em:new Date().toISOString()},{titulo:(g("item")&&sec!=="valv"?g("item")+" · ":"")+t,grupo:g("grupo")||(ex&&ex.grupo)||fo.value,campos:Object.assign({},ex&&ex.campos||{},g("resp")?{resp:g("resp")}:{},g("prazo")?{prazo:fdISO(g("prazo"))}:{},g("local")?{local:g("local")}:{},sec==="valv"?{tag:g("item"),tipo:/buj/i.test(t)?"Bujão":"Válvula de fundo"}:{}),ext_ref:fo.value+":"+(g("item")||t),origem:fo.value,id:null});
+          if(await save("dk",ex?ex.id:uid("dk"),d))n++}}
+      toast(n+" item(ns) importados de "+fo.value+".");rows=null;prev.replaceChildren();}}))));}
+function parseTab(t){const l0=t.split(/\r?\n/)[0]||"";const sep=l0.includes("\t")?"\t":(l0.match(/;/g)||[]).length>=(l0.match(/,/g)||[]).length?";":",";const out=[];let row=[],cur="",q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===sep){row.push(cur);cur=""}else if(ch==="\n"){row.push(cur.replace(/\r$/,""));out.push(row);row=[];cur=""}else cur+=ch}
+  if(cur||row.length){row.push(cur);out.push(row)}return out;}
+const fdISO=v=>{v=String(v||"");let m_=v.match(/(\d{2})\/(\d{2})\/(\d{4})/);if(m_)return m_[3]+"-"+m_[2]+"-"+m_[1];m_=v.match(/(\d{4})-(\d{2})-(\d{2})/);return m_?m_[0]:""};
+
+/* ---------- FINANCEIRO › Docagens com estaleiro (PPU cliente × PPU estaleiro) ----------
+   Modelo Renave: o cliente paga a Gávea pela PPU da Gávea; a Gávea paga o estaleiro pela PPU do estaleiro.
+   ppu_ext {fonte:"cliente"|"estaleiro", estaleiro, item, descricao, un, preco, moeda, item_est (só no cliente)} · ppu_ext_lanc {data, estaleiro, item_cli, qtd, descricao, fotos, origem} */
+const estNome=()=>(S.config.get("est_cfg")||{}).estaleiro||"Renave";
+const pextL=f=>arr("ppu_ext").filter(x=>x.fonte===f&&(x.estaleiro||estNome())===estNome()).sort((a,b)=>String(a.item).localeCompare(b.item,"pt",{numeric:true}));
+function estCalc(){const C=pextL("cliente"),E=pextL("estaleiro");const eI=new Map(E.map(x=>[x.item,x]));const cI=new Map(C.map(x=>[x.item,x]));
+  const L=arr("ppu_ext_lanc").filter(x=>(x.estaleiro||estNome())===estNome()).map(x=>Object.assign({},x));
+  const cf=utilCfg();arr("util_lanc").filter(u=>u.status==="Encerrado").forEach(u=>{const it=(cf[u.tipo]||{}).ppu;if(it&&cI.has(it))L.push({id:"u_"+u.id,data:u.ini.data,item_cli:it,qtd:utilQtd(u),descricao:u.tipo+(u.ponto?" · "+u.ponto:""),origem:"utilidades"})});
+  let rec=0,cus=0;const rows=L.map(l=>{const c=cI.get(l.item_cli)||{};const e=eI.get(c.item_est)||{};const r=(+l.qtd||0)*(+c.preco||0),k=(+l.qtd||0)*(+e.preco||0);rec+=r;cus+=k;return Object.assign(l,{c,e,r,k})});
+  return{C,E,eI,rows,rec,cus,mg:rec-cus};}
+function finEstaleiro(m){const x=estCalc();const alvo=+((S.config.get("est_cfg")||{}).margem||15);
+  m.append(el("div",{class:"notice",text:"Docagens em que a Gávea é gestora: o cliente paga pela PPU da Gávea e a Gávea paga o "+estNome()+" pela PPU dele. Importe as duas PPUs, ligue cada item da Gávea ao item do estaleiro e lance as quantidades; o app mostra receita, custo e margem por item. As utilidades do estaleiro entram sozinhas quando o item da PPU bate."}));
+  m.append(el("div",{class:"row",style:"flex-wrap:wrap"},el("button",{class:"btn pri",text:"+ Lançamento",onclick:()=>formEstLanc(null)}),el("button",{class:"btn",text:"Importar PPU do cliente (Gávea)",onclick:()=>formPpuImp("cliente")}),el("button",{class:"btn",text:"Importar PPU do "+estNome(),onclick:()=>formPpuImp("estaleiro")}),
+    el("button",{class:"btn sm",text:"Estaleiro e margem alvo",onclick:()=>{const c=S.config.get("est_cfg")||{};const e=prompt("Nome do estaleiro",c.estaleiro||"Renave");if(e==null)return;const g=prompt("Margem alvo (%)",c.margem||15);save("config","est_cfg",{estaleiro:e.trim()||"Renave",margem:+g||15})}})));
+  m.append(el("div",{class:"kpis"},kpi(brlC(x.rec),"Receita (PPU Gávea)"),kpi(brlC(x.cus),"Custo (PPU "+estNome()+")"),kpi(brlC(x.mg),"Margem",x.mg<0?"var(--bad)":"var(--ok)"),kpi(x.rec?pct(x.mg/x.rec):"—","Margem %",x.rec&&x.mg/x.rec*100<alvo?"var(--warn)":null),kpi(x.C.length+" / "+x.E.length,"Itens PPU cliente / estaleiro")));
+  const sem=x.C.filter(c=>!c.item_est);
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Comparativo de PPU (composição de preço)"}),sem.length?el("div",{class:"notice warn",text:sem.length+" item(ns) da PPU Gávea sem ligação com o item do estaleiro."}):null,
+    x.C.length?el("div",{class:"tbl"},el("table",{},el("thead",{},el("tr",{},["Item Gávea","Descrição","Un","Preço Gávea","Item "+estNome(),"Preço "+estNome(),"Margem","Preço com margem alvo"].map((h,i)=>el("th",{class:[3,5,6,7].includes(i)?"r":null,text:h})))),
+      el("tbody",{},x.C.map(c=>{const e=x.eI.get(c.item_est);const mg=e&&+c.preco?(c.preco-e.preco)/c.preco:null;const sug=e?e.preco/(1-alvo/100):null;
+        return el("tr",{},el("td",{class:"mono",text:c.item}),el("td",{text:c.descricao}),el("td",{text:c.un||""}),el("td",{class:"r num",text:brl.format(+c.preco||0)}),
+          el("td",{},(()=>{const s=sel("pe_"+c.id,[["","ligar…"]].concat(x.E.map(y=>[y.item,y.item+" · "+String(y.descricao).slice(0,40)])),c.item_est||"");s.addEventListener("change",()=>patch("ppu_ext",c.id,{item_est:s.value}));return s})()),
+          el("td",{class:"r num",text:e?brl.format(+e.preco||0):"—"}),el("td",{class:"r num",style:mg!=null&&mg*100<alvo?"color:var("+(mg<0?"--bad":"--warn")+");font-weight:600":null,text:mg!=null?pct(mg):"—"}),el("td",{class:"r num",text:sug?brl.format(sug):"—"}))})))):el("div",{class:"empty",text:"Importe a PPU do cliente (Gávea) e a do estaleiro."})));
+  m.append(el("div",{class:"card"},el("h3",{style:"font-size:18px",text:"Lançamentos"}),x.rows.length?el("div",{class:"tbl"},el("table",{},el("thead",{},el("tr",{},["Data","Item","Descrição","Qtd","Receita","Custo","Origem"].map((h,i)=>el("th",{class:i>2&&i<6?"r":null,text:h})))),
+    el("tbody",{},x.rows.sort((a,b)=>String(b.data).localeCompare(a.data)).map(l=>el("tr",{style:l.origem==="manual"?"cursor:pointer":null,onclick:l.origem==="manual"?()=>formEstLanc(S.ppu_ext_lanc.get(l.id)):null},el("td",{text:fmtDate(l.data)}),el("td",{class:"mono",text:l.item_cli}),el("td",{text:l.descricao||l.c.descricao||""}),el("td",{class:"r num",text:nf.format(+l.qtd||0)+" "+(l.c.un||"")}),el("td",{class:"r num",text:brl.format(l.r)}),el("td",{class:"r num",text:brl.format(l.k)}),el("td",{text:l.origem||"manual"})))))):el("div",{class:"empty",text:"Sem lançamentos ainda."})));}
+function estResumoCard(m){if(!arr("ppu_ext_lanc").length&&!arr("util_lanc").some(u=>(utilCfg()[u.tipo]||{}).ppu))return;const x=estCalc();if(!x.rows.length)return;
+  m.append(el("div",{class:"card"},el("div",{class:"row"},el("h3",{style:"font-size:18px",text:"Docagem com "+estNome()+" (gestão)"}),el("span",{class:"spacer"}),el("button",{class:"btn sm",text:"Abrir",onclick:()=>{ui.finV="est";render()}})),
+    el("div",{class:"kpis"},kpi(brlC(x.rec),"Receita"),kpi(brlC(x.cus),"Custo "+estNome()),kpi(brlC(x.mg),"Margem",x.mg<0?"var(--bad)":"var(--ok)"))));}
+function formEstLanc(l){const C=pextL("cliente");sheet(l?"Lançamento":"Novo lançamento · "+estNome(),(b,close)=>{const it=sel("el_i",[["","Item da PPU Gávea…"]].concat(C.map(c=>[c.item,c.item+" · "+String(c.descricao).slice(0,60)])),l?l.item_cli:"");
+  const dt=el("input",{id:"el_d",type:"date",value:l?l.data:ui.date}),q=nInput("el_q",l?l.qtd:""),ds=el("input",{id:"el_ds",value:l?l.descricao||"":"",placeholder:"Local, referência, observação"}),fo=el("input",{type:"file",accept:"image/*,application/pdf",multiple:true,id:"el_f"});const stx=el("div",{class:"sub"}),er=el("div",{class:"err"});
+  b.append(field("Item",it),el("div",{class:"frow"},field("Data",dt),field("Quantidade",q)),field("Descrição",ds),docList(l&&l.fotos),field("Evidência (foto, medição, papeleta)",fo),stx,er,
+    el("div",{class:"row"},l?el("button",{class:"btn sm bad",text:"Excluir",onclick:async()=>{if(confirm("Excluir?")&&await remove("ppu_ext_lanc",l.id))close()}}):null,el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async ev=>{const bt=ev.currentTarget;if(!it.value||!(+q.value>0)){er.textContent="Escolha o item e a quantidade.";return}bt.disabled=true;const F=fo.files.length?await subirArq([...fo.files],stx):[];
+      if(await save("ppu_ext_lanc",l?l.id:uid("pl"),{data:dt.value,estaleiro:estNome(),item_cli:it.value,qtd:+q.value,descricao:ds.value.trim(),fotos:((l&&l.fotos)||[]).concat(F),origem:"manual",por:ui.who})){close();toast("Lançamento salvo.")}else bt.disabled=false;}})));});}
+function formPpuImp(fonte){sheet("Importar PPU "+(fonte==="cliente"?"da Gávea (cliente)":"do "+estNome()),(b,close)=>{const f=el("input",{type:"file",id:"pi_f",accept:".csv,.xlsx,.xls"}),ta=el("textarea",{id:"pi_t",rows:8,placeholder:"Cole: Item ; Descrição ; Unidade ; Preço unitário (com a linha de títulos ou sem)"});const mo=sel("pi_m",["BRL","USD"],"BRL");const out=el("div",{class:"sub"});
+  b.append(el("div",{class:"sub",text:"Itens com o mesmo número são atualizados. Depois ligue cada item da Gávea ao item do estaleiro no comparativo."}),f,ta,field("Moeda",mo),out,el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Importar",onclick:async()=>{let R;
+    if(f.files[0]){const fl=f.files[0];if(/\.xls/i.test(fl.name)){const X=await loadXLSX();const wb=X.read(await fl.arrayBuffer());R=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true})}else R=parseTab(await fl.text())}else R=parseTab(ta.value);
+    R=(R||[]).filter(r=>r&&r.length>1);if(!R.length){out.textContent="Nada para importar.";return}const H=R[0].map(normN);let iI=H.findIndex(h=>/^(item|cod)/.test(h)),iD=H.findIndex(h=>/descr|servico|escopo/.test(h)),iU=H.findIndex(h=>/^(un|unid)/.test(h)),iP=H.findIndex(h=>/preco|valor|unit|price|rate/.test(h));let ini=1;
+    if(iI<0||iD<0){iI=0;iD=1;iU=2;iP=3;ini=0}const num=v=>{if(typeof v==="number")return v;v=String(v||"").replace(/[^\d,.-]/g,"");if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,"").replace(",",".");else v=v.replace(/,/g,"");return +v||0};let n=0;
+    for(const r of R.slice(ini)){const item=String(r[iI]||"").trim();if(!item||!String(r[iD]||"").trim())continue;const ex=pextL(fonte).find(x=>x.item===item);
+      if(await save("ppu_ext",ex?ex.id:uid("px"),Object.assign({},ex||{},{fonte,estaleiro:estNome(),item,descricao:String(r[iD]).trim(),un:iU>=0?String(r[iU]||"").trim():"",preco:iP>=0?num(r[iP]):0,moeda:mo.value,id:null})))n++}
+    close();toast(n+" item(ns) importados.");}})));});}
+
+/* ---------- RELATÓRIO DIÁRIO em PT, EN ou PT/EN ---------- */
+const RD_EN={"Relatório diário":"Daily report","Data":"Date","Turno":"Shift","Noite":"Night","Dia":"Day","Cliente":"Client","Embarcação":"Vessel","Estaleiro":"Shipyard","Escopo":"Scope","Docagem":"Docking","Mobilização":"Mobilization","Finalização":"Completion","Sumário":"Summary","Equipe":"Team","Equipe Gávea na docagem:":"Gávea team at the docking:",
+  "Atividades executadas até o dia:":"Activities completed to date:","Atividades previstas para o próximo período:":"Activities planned for the next period:","Avanço":"Progress","Cronograma macro":"Master schedule","Curvas S":"S-curves","Histograma":"Manpower histogram","Efetivo e HH":"Manpower and man-hours","Organograma":"Organization chart",
+  "Horários por área":"Working hours by area","Paradas":"Stoppages","Parada":"Stoppage","Motivo":"Reason","Início":"Start","Retorno":"Return","Área":"Area","Frente":"Work front","Serviço":"Service","Situação":"Status","Descrição":"Description","Item":"Item","Local":"Location","Hora":"Time","Dias":"Days","Equipamento":"Equipment","Problema":"Problem",
+  "Resolvido":"Resolved","Em andamento":"In progress","Programada":"Scheduled","Cancelada":"Cancelled","Conforme":"Compliant","Não conforme":"Non-compliant","Manobra":"Lifting operation","Guindaste / equip.":"Crane / equipment","Solicitante":"Requested by","Executou":"Performed by","Execução":"Execution","Chegada":"Arrival",
+  "Diesel":"Diesel","Estoque":"Stock","Refeitório":"Canteen","Clima e janelas":"Weather and windows","Plano de recuperação":"Recovery plan","Por atividade":"By activity","Simulador":"Simulator","Ordens de serviço por equipe":"Work orders by team","Fotos e evidências – Relatório ":"Photos and evidence – Report ",
+  "Nada programado.":"Nothing scheduled.","Nenhuma manobra no dia.":"No lifting operations on this day.","Nenhuma manutenção no dia.":"No maintenance on this day.","Nenhuma parada registrada.":"No stoppages recorded.","Sem fotos no dia.":"No photos on this day.","Sem lançamento.":"No entries.","Sem registros no dia.":"No records on this day.",
+  "Todos os itens acima do mínimo.":"All items above minimum.","Manutenção de facilities acionada":"Facilities maintenance requested","Anexo 01 – Contatos do projeto":"Annex 01 – Project contacts","Nº do relatório":"Report no.","Observações:":"Remarks:","Obs.":"Remarks","Abaixo do mínimo:":"Below minimum:",
+  "Turno dia: 07:00 às 19:00 · Turno noite: 19:00 às 07:00":"Day shift: 07:00 to 19:00 · Night shift: 19:00 to 07:00","Limpeza e rotinas (":"Cleaning and routines (","Disponibilidade":"Availability","PT lib.":"PTW issued","PT fech.":"PTW closed","Café":"Breakfast",
+  "Status geral do projeto":"Overall project status","Programação de manobras":"Lifting schedule","Serviços executados: horários e ordens de serviço":"Work performed: hours and work orders","Fotos e evidências":"Photos and evidence","Equipamentos":"Equipment",
+  "Facilities: limpeza, refeitório, diesel e estoque":"Facilities: cleaning, canteen, diesel and stock","Atividades realizadas":"Activities performed","Planejamento do dia seguinte":"Next day planning","Dificuldades e sugestões de melhoria interna":"Difficulties and internal improvement suggestions",
+  "Solicitações adicionais":"Additional requests","Prévia":"Draft","Concluído":"Completed","Concluída":"Completed","Pendente":"Pending","Previsto":"Planned","Realizado":"Actual","Total":"Total","Gávea":"Gávea","Horas":"Hours","Pessoas":"People","Função":"Role","Empresa":"Company"};
+let rdDia=null;const _rdOrig=relatorioDiario;
+relatorioDiario=function(d){rdDia=d;_rdOrig(d);try{rdIdioma()}catch(e){console.warn("idioma",e)}};
+function rdIdioma(){const w=document.querySelector(".rd-wrap");if(!w)return;const bar=w.querySelector(".rd-bar");const lg=ui.rdLang||(S.config.get("relatorio")||{}).idioma||"pt";
+  if(bar&&!bar.querySelector(".rd-lang")){const s=sel("rd_lang",[["pt","Português"],["en","English"],["ptn","Português / English"]],lg);s.classList.add("rd-lang");s.setAttribute("aria-label","Idioma do relatório");s.addEventListener("change",()=>{ui.rdLang=s.value;relatorioDiario(rdDia)});bar.insertBefore(s,bar.querySelector(".spacer"));}
+  if(lg==="pt")return;const tw=document.createTreeWalker(w,NodeFilter.SHOW_TEXT);const ns=[];while(tw.nextNode())ns.push(tw.currentNode);
+  ns.forEach(n=>{if(n.parentElement&&n.parentElement.closest(".rd-bar"))return;const raw=n.nodeValue;const t=raw.trim();if(!t)return;let en=RD_EN[t];if(!en&&/:$/.test(t)&&RD_EN[t.slice(0,-1).trim()])en=RD_EN[t.slice(0,-1).trim()]+":";
+    if(!en){const mm=t.match(/^(\d+\.\s*)(.+)$/);if(mm&&RD_EN[mm[2]])en=mm[1]+RD_EN[mm[2]]}
+    if(!en){const k=Object.keys(RD_EN).find(k=>k.length>4&&/[(:\s–]$/.test(k)&&t.startsWith(k.trim()));if(k)en=RD_EN[k].trim()+t.slice(k.trim().length)}
+    if(!en)return;if(en===t)return;n.nodeValue=raw.replace(t,lg==="en"?en:(/:$/.test(t)?t.slice(0,-1)+" / "+en:t+" / "+en));});}
+
+/* ---------- BANCO DE PRODUTIVIDADE ENTRE DOCAGENS ----------
+   prod_hist/{projeto} {projeto, navio, estaleiro, ano, dias, indicadores:[{nome,valor,un}], salvo_em} */
+function prodSnapshot(){const P=PRJ();const L=arr("pint_consumo");const m2=L.reduce((s,c)=>s+(+c.m2||0),0),lt=L.reduce((s,c)=>s+(+c.litros||0),0);let hhP=0;const ini=mobDate();
+  for(let d=ini;d<=ui.date;d=addDays(d,1))["Dia","Noite"].forEach(t=>efetivoDia(d,t).forEach(p=>{const f=S.funcionarios.get(p.id);if(f&&/pint|hidro|jat/i.test((f.funcao||"")+" "+(f.frente||"")))hhP+=+p.horas||0}));
+  const I=[];if(m2)I.push({nome:"Pintura: m² aplicados",valor:m2,un:"m²"});if(lt)I.push({nome:"Tinta: rendimento real",valor:m2/lt,un:"m²/L"});if(hhP&&m2)I.push({nome:"Pintura: produtividade",valor:m2/hhP,un:"m²/HH"});
+  const an=dkL("esp").reduce((s,x)=>s+(+(x.campos||{}).kg||0),0);if(an)I.push({nome:"Aço substituído",valor:an,un:"kg"});
+  arr("worklist").length&&I.push({nome:"Itens da work list aceitos",valor:arr("worklist").filter(x=>x.status==="Aceito").length,un:"itens"});
+  return{projeto:DOC(),navio:P.navio,estaleiro:P.local,ano:(cfg().entrada||"").slice(0,4),dias:cfg().dias||null,indicadores:I,salvo_em:new Date().toISOString(),por:ui.who};}
+function prodBancoCard(m){const L=arr("prod_hist").sort((a,b)=>String(b.ano).localeCompare(a.ano));const s=prodSnapshot();
+  const nomes=[...new Set(L.flatMap(p=>(p.indicadores||[]).map(i=>i.nome+"|"+i.un)).concat(s.indicadores.map(i=>i.nome+"|"+i.un)))];
+  m.append(el("div",{class:"card"},el("div",{class:"row"},el("h3",{style:"font-size:18px",text:"Banco de produtividade entre docagens"}),el("span",{class:"spacer"}),isPlan()||canAdmin()?el("button",{class:"btn sm pri",text:"Salvar indicadores deste projeto",onclick:async()=>{if(await save("prod_hist",normN(s.projeto).replace(/[^a-z0-9]+/g,"-"),s))toast("Indicadores salvos no banco.")}}):null),
+    nomes.length?el("div",{class:"tbl"},el("table",{},el("thead",{},el("tr",{},[el("th",{text:"Indicador"}),el("th",{class:"r",text:"Este projeto (agora)"})].concat(L.map(p=>el("th",{class:"r",text:p.navio+" "+p.ano}))))),
+      el("tbody",{},nomes.map(k=>{const[nm,un]=k.split("|");const v=a=>{const i=(a||[]).find(i=>i.nome===nm);return i?nf.format(Math.round(i.valor*100)/100)+" "+un:"—"};return el("tr",{},el("td",{text:nm}),el("td",{class:"r num",text:v(s.indicadores)}),...L.map(p=>el("td",{class:"r num",text:v(p.indicadores)})))})))):el("div",{class:"empty",text:"Ainda sem dados. Lance o consumo de tinta, o efetivo e a espessura de chapas; no fim, salve os indicadores do projeto."}),
+    el("div",{class:"sub",text:"Use estes números reais na próxima cotação e na PPU (m²/HH, m²/L, aço por m²)."})));}
 
 /* ===== MANOBRAS ===== */
 /* Fluxo: solicitação (link externo) ou programação interna -> análise de guindaste (tabela de carga x raio no layout do dique)
@@ -2948,12 +3314,14 @@ function vFinanceiro(m){
     el("div",{class:"chips"},el("button",{class:"chip","aria-pressed":tax,onclick:()=>{ui.finTax=true;render()},text:"Com tributos"}),el("button",{class:"chip","aria-pressed":!tax,onclick:()=>{ui.finTax=false;render()},text:"Sem tributos"}),
       canAdmin()?el("button",{class:"chip",text:"Quem acessa",onclick:formAcessos}):null)));
   const fv=ui.finV||"junto";
-  m.append(el("div",{class:"chips"},[["junto","Tudo junto"],["ppu","PPU inicial"],["vor","Extras (VOR)"],["custos","Custos e margem"],["evm","Valor agregado (EVM)"],["fat","Conferência de faturas"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":fv===k,text:l,onclick:()=>{ui.finV=k;render()}}))));
+  m.append(el("div",{class:"chips"},[["junto","Tudo junto"],["ppu","PPU inicial"],["vor","Extras (VOR)"],["custos","Custos e margem"],["evm","Valor agregado (EVM)"],["fat","Conferência de faturas"],["est","Docagens "+estNome()]].map(([k,l])=>el("button",{class:"chip","aria-pressed":fv===k,text:l,onclick:()=>{ui.finV=k;render()}}))));
   const V=vorFin();
   if(fv==="vor"){finVor(m,V);return;}
   if(fv==="custos"){finCustos(m,tax);return;}
   if(fv==="evm"){finEvm(m);return;}
   if(fv==="fat"){finFaturas(m);return;}
+  if(fv==="est"){finEstaleiro(m);return;}
+  if(fv==="junto")estResumoCard(m);
   if(fv==="junto"&&items.length){const a0=finStats(items,tax);
     m.append(el("div",{class:"card",style:"display:flex;flex-direction:column;gap:6px"},el("h3",{style:"font-size:20px",text:"Contrato total (PPU inicial + VOR)"}),
       el("div",{class:"kpis"},kpi(brlC(a0.tot+V.aprov),"Contratado total"),kpi(brlC(a0.med+V.exec),"Realizado total"),kpi(pct((a0.med+V.exec)/Math.max(1,a0.tot+V.aprov)),"Avanço total")),
@@ -4547,7 +4915,7 @@ function vGestao(m){if(!GV.some(v=>v[0]===ui.gV))ui.gV="exc";
   m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Gestão do projeto"}),el("div",{class:"sub",text:"Exceções, restrições, compromissos, riscos, decisões e encerramento · referência "+fmtDate(ui.date)})),
     el("div",{class:"row"},el("button",{class:"btn sm",text:"Resumo semanal",onclick:()=>resumoSemanal(ui.date)}),el("button",{class:"btn sm",text:"Lição aprendida",onclick:()=>formLicao(null)}))));
   m.append(el("div",{class:"chips"},GV.map(([k,l])=>el("button",{class:"chip","aria-pressed":ui.gV===k,text:l,onclick:()=>{ui.gV=k;render()}}))));
-  ({exc:vExcecoes,look:vLook,ppc:vPPC,par:m2=>vParadas(m2,true),base:vBase,reun:vReun,risk:vRiscos,rfi:vRfi,arq:vArquivo,prod:m2=>{vProdutiv(m2);rendTintaCard(m2)},forn:vForn,raci:vRaci,lic:vLicoes,enc:vEnc,modelo:vModelo}[ui.gV])(m);}
+  ({exc:vExcecoes,look:vLook,ppc:vPPC,par:m2=>vParadas(m2,true),base:vBase,reun:vReun,risk:vRiscos,rfi:vRfi,arq:vArquivo,prod:m2=>{vProdutiv(m2);rendTintaCard(m2);prodBancoCard(m2)},forn:vForn,raci:vRaci,lic:vLicoes,enc:vEnc,modelo:vModelo}[ui.gV])(m);}
 const goG=k=>()=>{ui.tab="gestao";ui.gV=k;ls.set("tab","gestao");render();window.scrollTo(0,0)};
 const svgBars=(rows,unit)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return el("div",{class:"list"},rows.map(([k,v])=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:k}),el("div",{class:"meter"},el("b",{style:"width:"+Math.round(v/mx*100)+"%"}))),el("b",{class:"num",text:nf.format(v)+(unit||"")}))));};
 const docT=(hs,rows)=>el("table",{class:"rd-t rtab"},el("thead",{},el("tr",{},hs.map(h=>el("th",{text:h})))),el("tbody",{},rows.map(r=>el("tr",{},r.map(x=>el("td",{text:x==null?"":String(x)}))))));
