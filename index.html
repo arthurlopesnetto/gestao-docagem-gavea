@@ -2683,10 +2683,66 @@ function formReceb(r){
 }
 
 /* ---- rotinas ---- */
+/* ---- mobilização de facilities (Arthur, 02/12): containers, tendas, banheiros e escritórios seguem o processo dos equipamentos.
+   Só entram na rotina de limpeza (e contam como pendência) depois do recebimento no site e até a devolução.
+   Equipes de resgate não têm mobilização física: contam sempre. Dados em limpeza_locais.mob. */
+const LOC_SEM_MOB=new Set(["Resgate"]);
+const locSt=l=>LOC_SEM_MOB.has(l.tipo)?"mob":(!l.mob||!l.mob.chegada)?"nao":l.mob.entrega?"desmob":"mob";
+const locAtivo=(l,d)=>LOC_SEM_MOB.has(l.tipo)||(!!(l.mob&&l.mob.chegada)&&l.mob.chegada<=d&&(!l.mob.entrega||l.mob.entrega>=d));
+const MOB_CK_FAC=["Estrutura, piso e cobertura sem avarias","Portas, janelas e fechaduras funcionando","Instalação elétrica, iluminação e tomadas ok","Hidráulica e esgoto sem vazamento (se houver)","Entregue limpo e sem lixo","Identificação ou numeração visível"];
+const DES_CK_FAC=["Esvaziado e limpo","Sem avarias novas (ou registradas na observação)","Energia e água desligadas","Itens da Gávea retirados (mobiliário, EPI, consumíveis)"];
+function formMobLoc(l,envio){if(ui.mode!=="rotinas"&&!needWho())return;const mb=l.mob||{};
+  sheet((envio?"Desmobilizar (devolução) · ":"Mobilizar (recebimento) · ")+l.nome,(b,close)=>{
+    const dt=el("input",{id:"lm_d",type:"date",value:ui.date}),hr=el("input",{id:"lm_h",type:"time",value:nowHM()});
+    const fo=el("input",{id:"lm_f",value:envio?"":(mb.fornecedor||l.fornecedor||""),placeholder:envio?"Transportadora ou quem retirou":"Fornecedor ou locadora"});
+    const dc=el("input",{id:"lm_dc",placeholder:"NF, romaneio ou contrato"});
+    const rp=pSel("lm_r","",{ph:envio?"Quem entregou…":"Quem recebeu…"});
+    const items=envio?DES_CK_FAC:MOB_CK_FAC;const st={};const box=el("div",{class:"checks"});
+    items.forEach((it,i)=>{const cb=el("input",{type:"checkbox",id:"lm_c"+i});cb.addEventListener("change",()=>st[it]=cb.checked);box.append(el("label",{for:"lm_c"+i},cb,it))});
+    const ob=el("textarea",{id:"lm_o",placeholder:"Avarias, faltas ou observações"});
+    const fi=el("input",{id:"lm_fi",type:"file",accept:"image/*",capture:"environment",multiple:true});const fs=el("div",{class:"sub"}),er=el("div",{class:"err"});
+    b.append(el("div",{class:"sub",text:envio?"A partir desta data o item sai da rotina de limpeza. Fotos do estado na devolução.":"A partir desta data o item entra na rotina de limpeza e passa a contar como pendência em cada turno."}),
+      el("div",{class:"frow"},field(envio?"Data da devolução":"Data da chegada",dt),field("Hora",hr)),el("div",{class:"frow"},field(envio?"Transportadora":"Fornecedor",fo),field("Documento",dc)),
+      el("div",{class:"f"},el("label",{for:"lm_r",text:envio?"Entregue por":"Recebido por"}),rp,pSelNota()),
+      el("h4",{text:"Checklist de "+(envio?"devolução":"recebimento")}),box,field("Observação",ob),field("Fotos (obrigatória)",fi),fs,er,
+      el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:envio?"Registrar devolução":"Registrar recebimento",onclick:async ev=>{
+        if(!dt.value){er.textContent="Informe a data.";return}
+        if(!rp.value.trim()){er.textContent=envio?"Informe quem entregou.":"Informe quem recebeu.";return}
+        if(!fi.files.length){er.textContent="Anexe ao menos uma foto do item.";return}
+        if(envio&&mb.chegada&&dt.value<mb.chegada){er.textContent="A devolução não pode ser antes da chegada ("+fmtDate(mb.chegada)+").";return}
+        ev.target.disabled=true;const fotos=await uploadPhotos([...fi.files],fs);
+        items.forEach(it=>st[it]=!!st[it]);const ok=items.every(it=>st[it]);const agora=new Date().toISOString();
+        const nm=envio?Object.assign({},mb,{entrega:dt.value,hora_entrega:hr.value,transp_entrega:fo.value.trim(),doc_entrega:dc.value.trim(),entregue_por:rp.nomeSel(),itens_entrega:st,conforme_entrega:ok,fotos_entrega:fotos,obs_entrega:ob.value.trim(),por_entrega:ui.who,em_entrega:agora})
+          :{chegada:dt.value,hora:hr.value,fornecedor:fo.value.trim(),doc:dc.value.trim(),recebido_por:rp.nomeSel(),itens:st,conforme:ok,fotos,obs:ob.value.trim(),por:ui.who,em:agora};
+        if(await patch("limpeza_locais",l.id,{mob:nm})){close();toast(l.nome+(envio?" desmobilizado em ":" mobilizado em ")+fmtDate(dt.value)+".");
+          if(!ok&&!envio)acionarFac(l,"Recebido com itens não conformes: "+items.filter(it=>!st[it]).join(", ")+(ob.value.trim()?". "+ob.value.trim():""),true);}
+        else ev.target.disabled=false;}})));});}
+function desfazMobLoc(l){if(!canAdmin())return;const mb=l.mob||{};const envio=!!mb.entrega;
+  if(!confirm(envio?"Desfazer a devolução de "+l.nome+"? O item volta a contar na rotina de limpeza.":"Desfazer a mobilização de "+l.nome+"? Os checklists de limpeza já feitos continuam guardados."))return;
+  let nm=null;if(envio){nm=Object.assign({},mb);Object.keys(nm).filter(k=>/_entrega$|^entrega$|^entregue_por$/.test(k)).forEach(k=>delete nm[k]);}
+  patch("limpeza_locais",l.id,{mob:nm}).then(ok=>ok&&toast(envio?"Devolução desfeita.":"Mobilização desfeita."));}
+function fichaLoc(l){const mb=l.mob||{};sheet(l.nome+" · mobilização",(b)=>{
+  const ck=o=>o?Object.keys(o).map(k=>(o[k]?"✓ ":"✗ ")+k).join(" · "):"";
+  b.append(el("div",{class:"sub",text:[l.tipo,mb.fornecedor||l.fornecedor].filter(Boolean).join(" · ")}));
+  if(mb.chegada)b.append(el("h4",{text:"Recebimento · "+fmtDate(mb.chegada)+" "+(mb.hora||"")}),el("div",{class:"sub",text:["Recebido por "+(mb.recebido_por||"—"),mb.doc?"Doc. "+mb.doc:"",mb.obs].filter(Boolean).join(" · ")}),el("div",{class:"sub",text:ck(mb.itens)}),thumbs(mb.fotos));
+  if(mb.entrega)b.append(el("h4",{text:"Devolução · "+fmtDate(mb.entrega)+" "+(mb.hora_entrega||"")}),el("div",{class:"sub",text:["Entregue por "+(mb.entregue_por||"—"),mb.transp_entrega,mb.doc_entrega?"Doc. "+mb.doc_entrega:"",mb.obs_entrega].filter(Boolean).join(" · ")}),el("div",{class:"sub",text:ck(mb.itens_entrega)}),thumbs(mb.fotos_entrega));
+  const n=arr("limpeza_checks").filter(c=>c.local_id===l.id).length;b.append(el("div",{class:"sub",text:n+" checklist(s) de limpeza registrados."}));
+  if(canAdmin()&&mb.chegada)b.append(el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn sm",text:mb.entrega?"Desfazer devolução":"Desfazer mobilização",onclick:()=>desfazMobLoc(l)})));});}
+function formLocal(l){if(!needWho())return;if(!(canAdmin()||isPlan())){toast("Só planejamento, gerência e coordenação cadastram itens.");return}
+  sheet(l?"Editar · "+l.nome:"Cadastrar container, tenda ou local",(b,close)=>{
+    const nm=el("input",{id:"lc_n",value:l?l.nome:"",placeholder:"Ex.: Container escritório 3, Tenda 2"}),tp=sel("lc_t",ROT_TIPOS.map(([t,lab])=>[t,lab]),l?l.tipo:"Banheiro"),
+      fo=el("input",{id:"lc_f",value:l?l.fornecedor||"":"",placeholder:"Fornecedor ou locadora"}),pp=el("input",{id:"lc_p",value:l?l.ppu||"":"",placeholder:"Item da PPU (opcional)"}),er=el("div",{class:"err"});
+    b.append(field("Nome",nm),field("Tipo",tp),field("Fornecedor",fo),field("PPU",pp),er,el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{
+      if(!nm.value.trim()){er.textContent="Informe o nome.";return}
+      const d=Object.assign({},l||{},{nome:nm.value.trim(),tipo:tp.value,fornecedor:fo.value.trim(),ppu:pp.value.trim(),ordem:l?l.ordem||0:(arr("limpeza_locais").length+1)*10});delete d.id;
+      if(await save("limpeza_locais",l?l.id:uid("lc"),d)){close();toast(l?"Item atualizado.":"Item cadastrado. Registre o recebimento quando chegar ao site.")}}})));});}
 function vLimpeza(m){
-  const locs=arr("limpeza_locais").sort((a,b)=>(a.ordem||0)-(b.ordem||0)||a.nome.localeCompare(b.nome,"pt"));
+  const todos=arr("limpeza_locais").sort((a,b)=>(a.ordem||0)-(b.ordem||0)||a.nome.localeCompare(b.nome,"pt"));
+  const locs=todos.filter(l=>locAtivo(l,ui.date)),aguard=todos.filter(l=>locSt(l)==="nao"),devol=todos.filter(l=>locSt(l)==="desmob"&&l.mob.entrega<ui.date);
   const all=locs.length,done=locs.filter(l=>arr("limpeza_checks").some(c=>c.local_id===l.id&&c.data===ui.date&&c.turno===ui.turno)).length;
-  m.append(el("div",{class:"notice"+(done<all?" warn":"")},el("b",{text:done+" de "+all+" rotinas feitas no turno "+ui.turno.toLowerCase()+" de "+fmtDate(ui.date)+". "}),"Cada local tem seu checklist com nome de quem executou e foto obrigatória; o Planejamento aprova no fim do dia."));
+  m.append(el("div",{class:"notice"+(done<all?" warn":"")},el("b",{text:done+" de "+all+" rotinas feitas no turno "+ui.turno.toLowerCase()+" de "+fmtDate(ui.date)+". "}),"Só contam os itens mobilizados no site. Cada local tem seu checklist com nome de quem executou e foto obrigatória; o Planejamento aprova no fim do dia."));
+  m.append(el("div",{class:"row"},el("span",{class:"sub",text:locs.filter(l=>!LOC_SEM_MOB.has(l.tipo)).length+" mobilizado(s) · "+aguard.length+" aguardando chegada · "+todos.filter(l=>locSt(l)==="desmob").length+" devolvido(s)"}),el("span",{class:"spacer"}),
+    ui.mode!=="rotinas"&&(canAdmin()||isPlan())?el("button",{class:"btn sm",text:"Cadastrar container / tenda",onclick:()=>formLocal(null)}):null));
   facOpenBlock(m);
   ROT_TIPOS.forEach(([t,lab])=>{
     const ls_=locs.filter(l=>l.tipo===t);if(!ls_.length)return;
@@ -2696,10 +2752,21 @@ function vLimpeza(m){
       const c=arr("limpeza_checks").find(x=>x.local_id===l.id&&x.data===ui.date&&x.turno===ui.turno);
       const card=el("div",{class:"card eqcard"},el("div",{class:"row"},el("span",{style:"font-weight:600",text:l.nome}),el("span",{class:"spacer"}),c?(c.conforme?el("span",{class:"pill p-ok",text:"conforme"}):el("span",{class:"pill p-bad",text:"não conforme"})):el("span",{class:"pill p-mute",text:"pendente"})));
       if(l.ppu)card.append(el("div",{class:"sub",text:"PPU "+l.ppu}));
+      if(l.mob&&l.mob.chegada)card.append(el("div",{class:"sub",text:"Mobilizado em "+fmtDate(l.mob.chegada)+(l.mob.entrega?" · devolução em "+fmtDate(l.mob.entrega):"")}));
       if(c){card.append(el("div",{class:"sub",text:(c.executor?"Executou: "+c.executor+" · ":"")+(c.hora||"")+" · lançado por "+nameOf(c.autor_id)+(c.obs?" · "+c.obs:"")}),el("div",{},statusPill(c)),thumbs(c.fotos));}
-      card.append(el("div",{class:"row"},el("button",{class:"btn sm "+(c?"":"pri"),text:c?"Rever checklist":"Fazer checklist",onclick:()=>formCheck(l,c)})));
+      card.append(el("div",{class:"row"},el("button",{class:"btn sm "+(c?"":"pri"),text:c?"Rever checklist":"Fazer checklist",onclick:()=>formCheck(l,c)}),
+        LOC_SEM_MOB.has(l.tipo)?null:el("span",{class:"spacer"}),LOC_SEM_MOB.has(l.tipo)?null:el("button",{class:"btn sm",text:"Ficha",onclick:()=>fichaLoc(l)}),
+        LOC_SEM_MOB.has(l.tipo)||l.mob.entrega?null:el("button",{class:"btn sm",text:"Desmobilizar",onclick:()=>formMobLoc(l,true)})));
       return card;})));
   });
+  if(aguard.length){m.append(el("div",{class:"row"},el("h3",{style:"font-size:20px",text:"Aguardando mobilização"}),el("span",{class:"pill p-mute",text:String(aguard.length)})),
+    el("div",{class:"sub",text:"Ainda não chegaram ao site: não entram na rotina de limpeza. Registre o recebimento (checklist e foto) no dia da chegada."}),
+    el("div",{class:"grid"},aguard.map(l=>el("div",{class:"card eqcard"},el("div",{class:"row"},el("span",{style:"font-weight:600",text:l.nome}),el("span",{class:"spacer"}),el("span",{class:"pill p-mute",text:"não mobilizado"})),
+      el("div",{class:"sub",text:[(ROT_TIPOS.find(x=>x[0]===l.tipo)||[,l.tipo])[1],l.fornecedor].filter(Boolean).join(" · ")}),
+      el("div",{class:"row"},el("button",{class:"btn sm pri",text:"Mobilizar (recebimento)",onclick:()=>formMobLoc(l,false)}),el("span",{class:"spacer"}),
+        ui.mode!=="rotinas"&&(canAdmin()||isPlan())?el("button",{class:"btn sm",text:"Editar",onclick:()=>formLocal(l)}):null)))));}
+  if(devol.length)m.append(el("details",{},el("summary",{text:"Devolvidos ("+devol.length+")"}),el("div",{class:"list"},devol.map(l=>el("button",{class:"li",style:"text-align:left;width:100%",onclick:()=>fichaLoc(l)},
+    el("div",{class:"main"},el("div",{class:"t",text:l.nome}),el("div",{class:"s",text:"Mobilizado "+fmtDate(l.mob.chegada)+" · devolvido "+fmtDate(l.mob.entrega)})))))));
 }
 function formCheck(l,c){
   if(ui.mode!=="rotinas"&&!needWho())return;
@@ -2761,7 +2828,7 @@ function facSend(r){
 }
 function facOpenBlock(m){
   const ab=arr("fac_chamados").filter(r=>r.situacao!=="Resolvido").sort((a,b)=>String(b.criado_em).localeCompare(a.criado_em));
-  const head=el("div",{class:"row"},el("button",{class:"btn sm bad",text:"Acionar manutenção",onclick:()=>{const locs=arr("limpeza_locais").sort((a,b)=>a.nome.localeCompare(b.nome,"pt"));
+  const head=el("div",{class:"row"},el("button",{class:"btn sm bad",text:"Acionar manutenção",onclick:()=>{const locs=arr("limpeza_locais").filter(l=>locAtivo(l,ui.date)).sort((a,b)=>a.nome.localeCompare(b.nome,"pt"));
       sheet("Qual local?",(b,close)=>{b.append(el("div",{class:"list"},locs.map(l=>el("button",{class:"li",style:"text-align:left;width:100%",onclick:()=>{close();acionarFac(l)}},el("div",{class:"main"},el("div",{class:"t",text:l.nome}),el("div",{class:"s",text:l.tipo}))))))})}}),
     canAdmin()?el("button",{class:"btn sm",text:"Contatos da manutenção",onclick:formFacContatos}):null);
   m.append(head);
@@ -4461,7 +4528,7 @@ function formNovoProjeto(){if(!canAdmin()){toast("Só gerência e coordenação 
       const rows=[{c:"config",id:"projeto",dados:proj}];
       if(ckA.checked){["acesso","almox","engenharia","icamento","pintura","diesel","raci"].forEach(k=>{const d=S.config.get(k);if(d){const x=Object.assign({},d);delete x.id;rows.push({c:"config",id:k,dados:x})}});
         const a=S.config.get("arquivo");if(a){const x=Object.assign({},a);delete x.id;x.projeto=codArq(n,proj.estaleiro_curto,proj.entrada);rows.push({c:"config",id:"arquivo",dados:x})}}
-      if(ckM.checked){const zera={mob_itens:{status:"Pendente",prazo:"",obs:""},dk:{status:"Não iniciado",campos:{}},riscos:{status:"Aberto",criado_em:agora,criado_por:ui.who},estoque_itens:{saldo:0},equipes:{integrantes:0,supervisor:""}};
+      if(ckM.checked){const zera={mob_itens:{status:"Pendente",prazo:"",obs:""},dk:{status:"Não iniciado",campos:{}},riscos:{status:"Aberto",criado_em:agora,criado_por:ui.who},estoque_itens:{saldo:0},equipes:{integrantes:0,supervisor:""},limpeza_locais:{mob:null}};
         MODELO_PRJ.forEach(c=>S[c]&&S[c].forEach((d,k)=>{const x=Object.assign({},d,zera[c]||{});delete x.id;rows.push({c,id:k,dados:x})}));}
       if(ckE.checked)["empresas","funcionarios"].forEach(c=>S[c].forEach((d,k)=>{const x=Object.assign({},d);delete x.id;rows.push({c,id:k,dados:x})}));
       try{await GX.gravarEmProjeto(id,rows);
