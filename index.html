@@ -1,12 +1,13 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Gestão de Docagens Gávea</title>
+<script>try{var t=localStorage.getItem("gx_tema");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
 /* Layout: app de campo — cabeçalho fixo com data/turno, conteúdo em cartões, barra de abas inferior no celular e lateral no desktop */
 :root{
-  --bg:#eef1f4; --surface:#ffffff; --surface2:#f5f7f9; --fg:#14212e; --muted:#5b6b7a; --line:#d5dce3;
+  --bg:#f3f7fc; --surface:#ffffff; --surface2:#eef4fb; --fg:#14212e; --muted:#566779; --line:#d3dfec;
   --navy:#12324f; --navy-fg:#ffffff; --accent:#e5661c; --accent-fg:#ffffff; --accent-soft:#fde8dc;
   --ok:#1c8a4e; --ok-soft:#dcf2e5; --warn:#b77900; --warn-soft:#fbf0d3; --bad:#c0362c; --bad-soft:#f9dfdc; --info:#2563a8; --info-soft:#dde9f7;
   --c-uso:#2563a8; --c-man:#c0362c; --c-cli:#b77900; --c-oci:#c9d2db;
@@ -27,6 +28,17 @@
   --c-uso:#5b9be0; --c-man:#ef6a5f; --c-cli:#e0a83a; --c-oci:#33475b; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
+:root:not([data-theme="dark"]) body{background:linear-gradient(180deg,#ffffff 0,#eef4fb 55%,#dde9f7 100%) fixed}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{background:var(--bg)}}
+:root:not([data-theme="dark"]) .card{box-shadow:0 1px 2px rgba(18,50,79,.06),0 6px 18px rgba(37,99,168,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card{box-shadow:none}}
+.tema-btn{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:var(--navy-fg);font-size:18px;line-height:1;display:grid;place-items:center}
+.tema-btn:hover{background:rgba(255,255,255,.18)}
+.tema-pop{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 56px);left:max(12px,env(safe-area-inset-left,0px));background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:6px;min-width:220px}
+.tema-pop b{font-family:var(--f-display);font-size:16px;padding:0 4px}
+.tema-pop button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:9px 10px}
+.tema-pop button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tema-pop .sw{width:26px;height:18px;border-radius:5px;border:1px solid var(--line);flex:0 0 auto}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--navy)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -242,6 +254,7 @@ body.moded .shell{padding-bottom:32px}
 
 <header class="top">
   <div class="top-row">
+    <button type="button" class="tema-btn" id="temaBtn" aria-haspopup="true" aria-expanded="false" aria-controls="temaPop" title="Tema: claro ou escuro">◐</button>
     <img class="hlogo" alt="Gávea Group" src="data:image/png;base64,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"><div class="brand"><span class="eyebrow" id="hEyebrow">Gestão de Docagens Gávea</span><h1 id="hNavio">Navio Sapura Diamante</h1><span class="hsub" id="hSub">Cliente Seagems · AMRJ – Ilha das Cobras</span></div>
     <span class="dday" id="dday">—</span>
   </div>
@@ -251,6 +264,23 @@ body.moded .shell{padding-bottom:32px}
     <div class="who"><select id="fWho" aria-label="Quem está usando"></select><span class="role" id="roleTag">—</span></div>
   </div>
 </header>
+
+<div class="tema-pop" id="temaPop" role="dialog" aria-label="Tema de cores" hidden>
+  <b>Tema</b>
+  <button type="button" data-t="dark"><span class="sw" style="background:#0d1620"></span>Escuro</button>
+  <button type="button" data-t="light"><span class="sw" style="background:linear-gradient(180deg,#fff,#dde9f7)"></span>Claro · branco e azul</button>
+  <button type="button" data-t="auto"><span class="sw" style="background:linear-gradient(90deg,#fff 50%,#0d1620 50%)"></span>Automático (do aparelho)</button>
+</div>
+<script>(function(){var b=document.getElementById("temaBtn"),p=document.getElementById("temaPop");
+  function atual(){return document.documentElement.getAttribute("data-theme")||"auto"}
+  function marca(){[].forEach.call(p.querySelectorAll("button[data-t]"),function(x){x.setAttribute("aria-pressed",String(x.dataset.t===atual()))})}
+  function abre(v){p.hidden=!v;b.setAttribute("aria-expanded",String(v));if(v){marca();var f=p.querySelector('[aria-pressed="true"]');f&&f.focus()}}
+  b.addEventListener("click",function(e){e.stopPropagation();abre(p.hidden)});
+  p.addEventListener("click",function(e){var x=e.target.closest("button[data-t]");if(!x)return;var t=x.dataset.t;
+    if(t==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t);
+    try{localStorage.setItem("gx_tema",t)}catch(_){}marca();abre(false);b.focus()});
+  document.addEventListener("click",function(e){if(!p.hidden&&!p.contains(e.target))abre(false)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){abre(false);b.focus()}});})();</script>
 
 <div class="shell">
   <nav class="tabs" id="tabs" aria-label="Módulos"></nav>
