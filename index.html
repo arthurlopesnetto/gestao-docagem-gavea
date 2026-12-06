@@ -3068,7 +3068,7 @@ function modeDiesel(m){
 const OS_ST={"Aberta":"p-info","Em execução":"p-acc","Concluída":"p-ok","Não executada":"p-bad"};
 const equipesDe=f=>arr("equipes").filter(e=>e.ativo!==false&&e.frente===f).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
 function osBlock(m,f){
-  const eqs=equipesDe(f);if(!eqs.length)return;
+  const eqs=equipesDe(f);if(!eqs.length){m.append(el("div",{class:"card empty"},"Nenhuma equipe cadastrada em "+f+". ",isPlan()?el("button",{class:"btn sm",text:"Cadastrar equipes",onclick:()=>formEquipes(f)}):null));return;}
   const os=arr("os_equipe").filter(o=>o.data===ui.date&&o.turno===ui.turno);
   const abertas=eqs.filter(e=>e.turno===ui.turno).filter(e=>os.some(o=>o.equipe_id===e.id)).length;const doTurno=eqs.filter(e=>e.turno===ui.turno);
   m.append(el("div",{class:"row"},el("h3",{style:"font-size:22px",text:"Ordens de serviço por equipe"}),el("span",{class:"pill "+(abertas===doTurno.length?"p-ok":"p-warn"),text:abertas+"/"+doTurno.length+" equipes do turno com OS"})));
@@ -3115,7 +3115,7 @@ function formOS(e,o,pr){
 function formEquipes(f){sheet("Equipes · "+f,(b,close)=>{const list=el("div",{class:"list"});
   const draw=()=>list.replaceChildren(...arr("equipes").filter(e=>e.frente===f).sort((a,b)=>(a.ordem||0)-(b.ordem||0)).map(e=>{const sp=pSel("eq_sp_"+e.id,e.supervisor||"",{ph:"Supervisor…"}),it=el("input",{type:"number",value:e.integrantes||"",style:"width:70px","aria-label":"Integrantes de "+e.nome}),tu=sel("eq_t_"+e.id,["Dia","Noite"],e.turno);
     return el("div",{class:"li",style:"flex-wrap:wrap"},el("b",{style:"min-width:80px",text:e.nome}),tu,sp,it,el("button",{class:"btn sm",text:"Salvar",onclick:async()=>{if(await patch("equipes",e.id,{supervisor:sp.nomeSel(),integrantes:+it.value||0,turno:tu.value}))toast(e.nome+" salva.")}}),el("button",{class:"btn sm bad",text:"Desativar",onclick:async()=>{if(await patch("equipes",e.id,{ativo:e.ativo===false}))setTimeout(draw,300)}}));}));draw();
-  b.append(el("div",{class:"sub",text:(f==="Resgate"?"Resgate em altura: 4 equipes (2 dia e 2 noite).":"Caldeiraria IRATA: 8 equipes (4 dia e 4 noite).")+" Ajuste supervisor, turno e integrantes."}),list,el("div",{class:"row"},el("button",{class:"btn sm",text:"Nova equipe",onclick:async()=>{const n=arr("equipes").filter(e=>e.frente===f).length+1;if(await save("equipes",uid("eqp"),{nome:"Equipe "+String(n).padStart(2,"0"),codigo:(f==="Resgate"?"R":"E")+String(n).padStart(2,"0"),frente:f,turno:ui.turno,supervisor:"",integrantes:0,ordem:n,ativo:true}))setTimeout(draw,300)}})));});}
+  b.append(el("div",{class:"sub",text:(f==="Resgate"?"Resgate em altura: 4 equipes (2 dia e 2 noite).":f==="Pintura"?"Pintura: equipes por zona do casco (dia e noite).":"Caldeiraria IRATA: 8 equipes (4 dia e 4 noite).")+" Ajuste supervisor, turno e integrantes."}),list,el("div",{class:"row"},el("button",{class:"btn sm",text:"Nova equipe",onclick:async()=>{const n=arr("equipes").filter(e=>e.frente===f).length+1;if(await save("equipes",uid("eqp"),{nome:"Equipe "+String(n).padStart(2,"0"),codigo:(f==="Resgate"?"R":f==="Pintura"?"P":"E")+String(n).padStart(2,"0"),frente:f,turno:ui.turno,supervisor:"",integrantes:0,ordem:n,ativo:true}))setTimeout(draw,300)}})));});}
 
 /* ===== Pessoas sempre por seleção (Arthur 28/11): nomes vêm do cadastro de funcionários (SMS) e da equipe do projeto; nada digitado. ===== */
 const empNome=id=>(S.empresas.get(id)||{}).nome||"";
@@ -3260,7 +3260,7 @@ function formAvalCfg(){sheet("Liberação da pintura",(b,close)=>{const cur=aval
 function pintBlock(m){
   const d=ui.date,t=ui.turno;const p=ptDoc(d,t);
   const c=el("div",{class:"card",style:"display:flex;flex-direction:column;gap:8px"});
-  c.append(el("div",{class:"row"},el("h3",{style:"font-size:22px",text:"Abertura do serviço de pintura"}),el("span",{class:"spacer"}),p?el("span",{class:"pill "+(p.situacao==="Encerrado"?"p-ok":p.situacao==="Bloqueado"?"p-bad":"p-acc"),text:p.situacao||"Aberto"}):el("span",{class:"pill p-mute",text:"não aberto"})));
+  c.append(el("div",{class:"row"},el("h3",{style:"font-size:22px",text:"Verificação ambiental e liberação do turno (pintura)"}),el("span",{class:"spacer"}),p?el("span",{class:"pill "+(p.situacao==="Encerrado"?"p-ok":p.situacao==="Bloqueado"?"p-bad":"p-acc"),text:p.situacao||"Aberto"}):el("span",{class:"pill p-mute",text:"não aberto"})));
   c.append(el("div",{class:"sub",text:"Turno "+t.toLowerCase()+" · "+fmtDate(d)+". O supervisor (ou assistente) abre o dia com a equipe por zona, horários, clima, serviço e verificação ambiental."}));
   if(p){
     const fr=p.frentes||[];const tot=new Set(fr.flatMap(f=>f.pessoas||[])).size;
@@ -3399,7 +3399,7 @@ function pintReport(d){const ps=["Dia","Noite"].map(t=>ptDoc(d,t)).filter(Boolea
 /* ===== SERVIÇOS ===== */
 const FRENTES=["Pintura","Caldeiraria","IRATA","Resgate"];
 /* Equipes com OS diária: caldeiraria IRATA (8: 4 dia + 4 noite) e resgate em altura (4: 2 dia + 2 noite). */
-const teamFrente=f=>f==="Caldeiraria"||f==="IRATA"?"Caldeiraria IRATA":f==="Resgate"?"Resgate":null;
+const teamFrente=f=>f==="Caldeiraria"||f==="IRATA"?"Caldeiraria IRATA":f==="Resgate"?"Resgate":f==="Pintura"?"Pintura":null;
 /* Marcos do dia (Arthur, 28/11): chegada da equipe, liberação da PT, início, fechamento da PT e finalização. */
 const MARCOS=[["chegada","Chegada da equipe"],["pt_lib","Liberação da PT"],["inicio","Início do serviço"],["pt_fech","Fechamento da PT"],["fim","Finalização do serviço"]];
 const EV_MARCO={"Chegada da equipe":"chegada","Liberação da PT":"pt_lib","Início":"inicio","Fechamento da PT":"pt_fech","Fim":"fim"};
@@ -3418,9 +3418,10 @@ function vServicos(m){
   /* Modelo IPO (Arthur 06/12): cada frente em Entrada → Processo → Saída, com o checklist do turno no topo. */
   const tf=teamFrente(ui.frente);
   ipoFlow(m,ui.frente,ui.date,ui.turno);
-  ipoHead(m,1,"Entrada",ui.frente==="Pintura"?"Abertura do dia: equipe por zona, clima, verificação ambiental e liberação da PT.":"Abertura da OS de cada equipe: serviço, equipe presente, chegada e liberação da PT.");
-  progCard(m,ui.frente,ui.date,ui.turno);
-  if(ui.frente==="Pintura")pintBlock(m);else if(tf)osBlock(m,tf);
+  ipoHead(m,1,"Entrada","Abertura da OS de cada equipe (programada pelo cronograma): serviço, equipe presente, chegada e liberação da PT"+(ui.frente==="Pintura"?"; depois a verificação ambiental do turno.":"."));
+  if(!equipesDe(tf).length)progCard(m,ui.frente,ui.date,ui.turno);
+  osBlock(m,tf);
+  if(ui.frente==="Pintura")pintBlock(m);
   ipoHead(m,2,"Processo","Execução por área: início, avanço, paradas e retomadas com foto e texto.");
   const areas=arr("areas").filter(a=>a.frente===ui.frente).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
   if(!areas.length&&ui.frente!=="Resgate")m.append(el("div",{class:"card empty",text:"Nenhuma área cadastrada nesta frente."}));
@@ -3433,8 +3434,9 @@ function vServicos(m){
   if(isPlan()&&ui.frente!=="Resgate")m.append(el("div",{class:"row"},el("button",{class:"btn sm",text:"Nova área em "+ui.frente,onclick:formArea})));
   if(tf)ipoExec(m,ui.frente,ui.date,ui.turno);
   ipoParadas(m,ui.frente,ui.date,ui.turno);
-  ipoHead(m,3,"Saída",ui.frente==="Pintura"?"Inspeção de DFT por zona e demão, fechamento da PT e relatório diário.":"Fechamento da PT, finalização, resultado, PPC do turno e relatório diário.");
-  if(ui.frente==="Pintura")inspBlock(m);else if(tf)ipoSaidaOS(m,ui.frente,ui.date,ui.turno);
+  ipoHead(m,3,"Saída","Fechamento da PT, finalização, resultado, PPC do turno"+(ui.frente==="Pintura"?", inspeção de DFT":"")+" e relatório diário.");
+  ipoSaidaOS(m,ui.frente,ui.date,ui.turno);
+  if(ui.frente==="Pintura")inspBlock(m);
   ipoRel(m,ui.frente,ui.date);
 }
 function ipoHead(m,n,t,sub){m.append(el("div",{class:"ipo-h"},el("span",{class:"n",text:String(n)}),el("div",{},el("h3",{text:t}),el("div",{class:"sub",text:sub}))));}
@@ -3448,7 +3450,7 @@ function ipoDados(f,d,t){
   const pars=ipoParL(f,d,t);const rel=S.relatorios.get(d+"_"+f);
   const parCk=ck(pars.every(p=>p.fim),pars.length?"Paradas com retomada informada ("+pars.filter(p=>p.fim).length+"/"+pars.length+")":"Nenhuma parada no turno",pars.some(p=>!p.fim));
   const relCk=ck(rel&&rel.liberado_em,"Relatório diário liberado");
-  if(f==="Pintura"){const p=ptDoc(d,t);const ls=(p&&p.leituras)||[];const envBad=ls.some(l=>!envCheck(l).ok);const ins=inspL().filter(i=>i.data===d);
+  if(f==="Pintura"&&!equipesDe("Pintura").length){const p=ptDoc(d,t);const ls=(p&&p.leituras)||[];const envBad=ls.some(l=>!envCheck(l).ok);const ins=inspL().filter(i=>i.data===d);
     return[
       [ck(p,"Abertura do dia registrada"),ck(p&&(p.total_equipe||(p.frentes||[]).length),"Equipe e zonas definidas"),ck(ls.length&&!envBad,ls.length?(envBad?"Condição ambiental fora da spec":"Condição ambiental verificada"):"Verificação ambiental",envBad),ck(p&&p.pt_lib,"PT liberada"),ck(p&&p.situacao!=="Bloqueado",p&&p.situacao==="Bloqueado"?"Turno bloqueado: aguarda aval":"Turno liberado",p&&p.situacao==="Bloqueado")],
       [ck(p&&p.inicio,"Início do serviço marcado"),ck(regs.length,"Avanço registrado nas áreas"+(regs.length?" ("+regs.length+")":"")),parCk],
@@ -3458,6 +3460,9 @@ function ipoDados(f,d,t){
   const E=[ck(prog,prog?"OS programadas pelo cronograma ("+prog+"/"+eqs.length+")":"Nada programado no cronograma detalhado"),ck(eqs.length&&os.length===eqs.length,"OS abertas"+(eqs.length?" ("+os.length+"/"+eqs.length+" equipes)":"")),todos(os,o=>o.completa!=="Não","Equipes completas"),todos(os,o=>o.chegada,"Chegada registrada"),todos(os,o=>o.pt_lib&&o.pt_num,"PT liberada com número")];
   const P=[todos(os,o=>o.inicio,"Serviço iniciado")];if(areas.length)P.push(ck(regs.length,"Avanço registrado nas áreas"+(regs.length?" ("+regs.length+")":"")));P.push(parCk);
   const Sd=[todos(os,o=>o.pt_fech,"PT fechada"),todos(os,o=>o.fim,"Serviço finalizado"),todos(os,o=>o.resultado,"Resultado registrado"),todos(os,o=>o.cumpriu,"PPC informado"),relCk];
+  if(f==="Pintura"){const p=ptDoc(d,t);const ls=(p&&p.leituras)||[];const envBad=ls.some(l=>!envCheck(l).ok);const ins=inspL().filter(i=>i.data===d);const rep_=ins.some(i=>i.resultado!=="Aprovado");
+    E.push(ck(ls.length&&!envBad,ls.length?(envBad?"Condição ambiental fora da spec":"Condição ambiental verificada"):"Verificação ambiental do turno",envBad));if(p&&p.situacao==="Bloqueado")E.push(ck(false,"Turno bloqueado: aguarda aval",true));
+    Sd.splice(4,0,ck(ins.length&&!rep_,ins.length?(rep_?"Demão reprovada: retoque pendente":"Inspeção de DFT aprovada ("+ins.length+")"):"Inspeção de DFT registrada",rep_));}
   return[E,P,Sd];}
 function ipoFlow(m,f,d,t){const D=ipoDados(f,d,t);
   const tit=[["Entrada","Recursos e liberação"],["Processo","Execução"],["Saída","Entrega e evidência"]];
@@ -3485,7 +3490,7 @@ function ipoRel(m,f,d){const rel=S.relatorios.get(d+"_"+f);
 /* ===== Cronograma detalhado (passo a passo) → OS pré-programadas (Arthur 06/12) =====
    cron_passos: {atividade_id, ordem, nome, frente (Pintura | Caldeiraria IRATA | Resgate | Outra), area_id, local, ini, dur, turnos[], equipe_ids[], qtd, unidade, pt_tipo, recursos, pred, obs}
    A OS de cada equipe no dia/turno sai do passo que cobre a data, o turno e a equipe. */
-const PASSO_FR=["Pintura","Caldeiraria IRATA","Resgate","Outra"];
+const PASSO_FR=["Pintura","Caldeiraria IRATA","Resgate","Outra"];/* Pintura também tem equipes com OS (Arthur 06/12) */
 const passosL=()=>arr("cron_passos").sort((a,b)=>(a.ini||"").localeCompare(b.ini||"")||(a.ordem||0)-(b.ordem||0));
 const pFim=p=>addDays(p.ini,(+p.dur||1)-1);
 const passoNoDia=(p,d,t)=>p.ini&&p.ini<=d&&pFim(p)>=d&&(!(p.turnos||[]).length||(p.turnos||[]).includes(t));
@@ -3514,7 +3519,7 @@ function planPassos(m){const fr=ui.ppFr||"";const L=passosL().filter(p=>!fr||p.f
       el("div",{class:"tbl"},el("table",{},el("thead",{},el("tr",{},["#","Passo","Frente","Período","Turnos","Equipes","Meta",""].map(h=>el("th",{text:h})))),el("tbody",{},ps.sort((x,y)=>(x.ordem||0)-(y.ordem||0)||(x.ini||"").localeCompare(y.ini||"")).map(p=>el("tr",{},
         el("td",{text:String(p.ordem||"")}),el("td",{},el("div",{text:p.nome}),el("div",{class:"sub",text:[(S.areas.get(p.area_id)||{}).nome,p.local,p.pred?"após: "+p.pred:""].filter(Boolean).join(" · ")})),el("td",{text:p.frente}),
         el("td",{class:"num",text:fmtDate(p.ini)+" → "+fmtDate(pFim(p))+" ("+(p.dur||1)+" d)"}),el("td",{text:(p.turnos||[]).join("/")||"Dia/Noite"}),el("td",{text:(p.equipe_ids||[]).map(id=>(S.equipes.get(id)||{}).codigo||(S.equipes.get(id)||{}).nome||id).join(", ")||"—"}),
-        el("td",{class:"num",text:p.qtd?nf.format(+p.qtd)+" "+(p.unidade||""):""}),el("td",{},isPlan()?el("button",{class:"btn sm",text:"Editar",onclick:()=>formPasso(p)}):null)))))))));});}
+        el("td",{class:"num",text:p.qtd?nf.format(+p.qtd)+" "+(p.unidade||""):""}),el("td",{},isPlan()?el("button",{class:"btn sm",text:"Editar",onclick:()=>formPasso(p)}):null))))))));});}
 function formPasso(p){if(!isPlan())return;sheet(p?"Editar passo":"Novo passo do cronograma",(b,close)=>{
   const at=sel("ps_a",[["","Atividade do macro…"]].concat(atvs().map(a=>[a.id,a.nome])),p?p.atividade_id||"":"");
   const n=el("input",{id:"ps_n",value:p?p.nome:"",placeholder:"Ex.: Remoção dos ânodos do casco (corte a arco)"});const or=el("input",{id:"ps_o",type:"number",value:p?p.ordem||"":"",style:"width:80px"});
