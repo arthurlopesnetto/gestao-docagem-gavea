@@ -265,6 +265,7 @@ body.moded .shell{padding-bottom:32px}
 .offbar{position:fixed;left:8px;right:8px;top:6px;z-index:60;pointer-events:none;opacity:.95;background:#7a4b00;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.3)}.offbar[hidden]{display:none}
 @media print{@page{size:A4;margin:10mm}body.rd-open>*:not(.rd-wrap){display:none!important}body.rd-open{background:#fff}.rd-wrap{position:static;overflow:visible;background:#fff;padding:0}.rd-page{box-shadow:none;margin:0;max-width:none;min-height:0;padding:0;break-after:page}.rd-cover{min-height:270mm}.rd-t tr{break-inside:avoid}.rd-t th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+.criador{text-align:center;font-size:12px;color:var(--muted);padding:4px 16px 96px;margin-top:-80px}.criador strong{color:var(--fg);font-weight:600}@media (min-width:900px){.criador{margin-top:-16px;padding-bottom:24px}}@media print{.criador{display:none}}
 </style>
 
 <header class="top">
@@ -301,6 +302,7 @@ body.moded .shell{padding-bottom:32px}
   <nav class="tabs" id="tabs" aria-label="Módulos"></nav>
   <main id="main"><div class="card empty">Conectando à base de dados…</div></main>
 </div>
+<footer class="criador" aria-label="Autoria">Criado por <strong>Arthur Lopes</strong> · Gávea Logística</footer>
 
 <!-- ===== Gávea · camada Supabase (login, dados, fotos, downloads) ===== -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
