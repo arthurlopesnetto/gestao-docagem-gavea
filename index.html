@@ -846,7 +846,7 @@ function vPainel(m){
   const man=arr("manobras").filter(x=>x.data===d);
   const regs=arr("registros").filter(x=>x.data===d);
   const pend=pendingAll(d).length;const low=lowStock();
-  m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Painel do dia"}),el("div",{class:"sub",text:fmtDate(d)+" · visão geral das frentes"})),el("div",{class:"row"},el("button",{class:"btn sm",text:"Relatório diário",onclick:()=>relatorioDiario(d)}),canGest()?el("button",{class:"btn sm",text:"Resumo semanal",onclick:()=>resumoSemanal(d)}):null,ui.who&&(modOn("servicos/Horas paradas")||modOn("gestao/par"))?el("button",{class:"btn sm",text:"Hora parada",onclick:()=>formParada(null)}):null,ui.who&&modOn("gestao/lic")?el("button",{class:"btn sm",text:"Lição aprendida",onclick:()=>formLicao(null)}):null,ui.who&&modOn("sms/qual")?el("button",{class:"btn sm",text:"NC / incidente",onclick:()=>formNC(null)}):null,canAdmin()?el("button",{class:"btn sm",text:"Painel do cliente",onclick:formCliCfg}):null,canAdmin()?el("button",{class:"btn sm",text:"Acessos por área",onclick:formAcessos}):null,canAdmin()?el("button",{class:"btn sm",text:"Dados do projeto",onclick:formProjeto}):null,canAdmin()?el("button",{class:"btn sm",text:"Módulos do projeto",onclick:formModulos}):null)));
+  m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Painel do dia"}),el("div",{class:"sub",text:fmtDate(d)+" · visão geral das frentes"})),el("div",{class:"row"},el("button",{class:"btn sm",text:"Relatório diário",onclick:()=>relatorioDiario(d)}),canGest()?el("button",{class:"btn sm",text:"Resumo semanal",onclick:()=>resumoSemanal(d)}):null,ui.who&&(modOn("servicos/Horas paradas")||modOn("gestao/par"))?el("button",{class:"btn sm",text:"Hora parada",onclick:()=>formParada(null)}):null,ui.who&&modOn("gestao/lic")?el("button",{class:"btn sm",text:"Lição aprendida",onclick:()=>formLicao(null)}):null,ui.who&&modOn("sms/qual")?el("button",{class:"btn sm",text:"NC / incidente",onclick:()=>formNC(null)}):null,canAdmin()?el("button",{class:"btn sm",text:"Painel do cliente",onclick:formCliCfg}):null,canAdmin()?el("button",{class:"btn sm",text:"Acessos por área",onclick:formAcessos}):null,canAdmin()?el("button",{class:"btn sm",text:"Dados do projeto",onclick:formProjeto}):null,canAdmin()?el("button",{class:"btn sm",text:"Ajustar datas",onclick:formAjusteDatas}):null,canAdmin()?el("button",{class:"btn sm",text:"Módulos do projeto",onclick:formModulos}):null)));
   if(!me()){m.append(el("div",{class:"notice warn",text:"Escolha seu nome no topo. Supervisores lançam nas suas frentes; Planejamento aprova no fim do dia."}));
     m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px;margin-bottom:8px",text:"Acesso rápido"}),el("div",{class:"row"},Object.keys(MODES).filter(modeOn).map(k=>el("button",{class:"btn",text:MODES[k],onclick:()=>setMode(k)})))));}
   {const gs=cranes().filter(craneMob);const sem=gs.filter(g=>{const p=cranePos(g.id,d);return !p||p.data!==d});const sol=arr("manobras").filter(x=>x.situacao==="Solicitada").length;
@@ -3918,7 +3918,7 @@ function vPlanejamento(m){
   ui.planV=fixV("planejamento",PV,ui.planV);
   const c=pCfg();
   m.append(el("div",{class:"sec-head"},el("div",{},el("h2",{text:"Planejamento geral"}),el("div",{class:"sub",text:"Mobilização "+fmtDate(mobDate())+" · entrada no dique "+fmtDate(cfg().entrada)+" · "+cfg().dias+" dias · referência "+fmtDate(ui.date)})),
-    isPlan()?el("button",{class:"btn sm",text:"Nova atividade",onclick:()=>formAtv(null)}):null));
+    el("div",{class:"row"},canAdmin()?el("button",{class:"btn sm",text:"Ajustar datas",onclick:formAjusteDatas}):null,isPlan()?el("button",{class:"btn sm",text:"Nova atividade",onclick:()=>formAtv(null)}):null)));
   if(!c.revisado)m.append(el("div",{class:"notice warn"},el("b",{text:"Cronograma inicial é premissa. "}),"Datas, durações e pesos foram montados a partir do award e ainda serão revisados com o Arthur. "+(canAdmin()?"":""),
     canAdmin()?el("button",{class:"btn sm",style:"margin-left:6px",text:"Marcar como revisado",onclick:async()=>{if(await save("config","planejamento",Object.assign({},c,{revisado:true,revisado_por:ui.who,revisado_em:new Date().toISOString()},{}))) toast("Cronograma marcado como revisado.")}}):null));
   m.append(el("div",{class:"chips"},visV("planejamento",PV).map(([k,l])=>el("button",{class:"chip","aria-pressed":ui.planV===k,text:l,onclick:()=>{ui.planV=k;render()}}))));
@@ -4899,10 +4899,71 @@ function formProjeto(){if(!canAdmin())return;const c=Object.assign({},cfg());del
   const inp=(id,v,t)=>el("input",{id,type:t||"text",value:v==null?"":String(v)});
   const P0=PRJ();const nv=inp("pj_n",c.navio||P0.navio),cl=inp("pj_c",c.cliente||P0.cliente),es=inp("pj_e",c.estaleiro||P0.local),ec=inp("pj_ec",c.estaleiro_curto||P0.localC),
     mo=inp("pj_m",c.mobilizacao||"","date"),en=inp("pj_en",c.entrada||"","date"),di=inp("pj_d",c.dias||37,"number"),dp=inp("pj_dp",c.dias_pintura||22,"number"),rf=inp("pj_r",c.rfq||""),im=inp("pj_im",c.imo||""),ar=inp("pj_ar",c.armador||"");
-  b.append(el("div",{class:"sub",text:"Dados do projeto aberto. Para outro navio ou obra, use o seletor de projeto no canto superior esquerdo e crie um projeto novo."}),
+  b.append(el("div",{class:"sub",text:"Dados do projeto aberto. Para mudar as datas levando o cronograma junto, use Ajustar datas no Painel. Para outro navio ou obra, use o seletor de projeto no canto superior esquerdo e crie um projeto novo."}),
     field("Navio",nv),field("Cliente",cl),field("Estaleiro / local",es),field("Local (abreviado)",ec),field("Mobilização",mo),field("Entrada no dique",en),field("Dias de docagem",di),field("Dias para tratamento e pintura",dp),field("Referência (RFQ / contrato)",rf),el("div",{class:"frow"},field("Nº IMO",im),field("Armador / operador",ar)),
     el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:"Salvar",onclick:async()=>{const n=nv.value.trim()||"Navio";
       if(await save("config","projeto",Object.assign(c,{navio:n,nome:"Docagem "+n,cliente:cl.value.trim(),estaleiro:es.value.trim(),estaleiro_curto:ec.value.trim(),mobilizacao:mo.value,entrada:en.value,dias:+di.value||37,dias_pintura:+dp.value||22,rfq:rf.value.trim(),imo:im.value.trim(),armador:ar.value.trim()}))){const r=Object.assign({},regPrj());delete r.id;await save("projetos",PID,Object.assign({status:"Ativo",criado_em:new Date().toISOString()},r,{navio:n,cliente:cl.value.trim(),estaleiro:es.value.trim(),estaleiro_curto:ec.value.trim(),entrada:en.value,dias:+di.value||37}));close();toast("Dados do projeto salvos.")}}})));});}
+
+/* ===== AJUSTAR DATAS (Arthur, 29/12): move mobilização, entrada no dique e cronograma juntos =====
+   O que começa antes da entrada acompanha a mobilização; o resto acompanha a entrada. O que já tem avanço ou OS aberta não se move.
+   config/ajustes_data {hist:[…], ultimo:{antes:[{c,id,campos}]}}: histórico e valores anteriores do último ajuste, para desfazer. */
+const ISO_OK=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"");
+function ajPlano(o){const c=cfg(),e0=c.entrada,m0=mobDate(),hoje=todayISO();
+  const dE=ISO_OK(e0)?dnum(o.entrada)-dnum(e0):0,dM=ISO_OK(m0)?dnum(o.mob)-dnum(m0):0;
+  const mv=d=>!ISO_OK(d)?d:addDays(d,ISO_OK(e0)&&d<e0?dM:dE);
+  const L=[],fica=[];const add=(col,x,novo)=>{const k=Object.keys(novo).filter(f=>novo[f]!==x[f]);if(k.length)L.push({c:col,id:x.id,x,novo})};
+  const inic=new Set(atvs().filter(a=>realPct(a,hoje)>0).map(a=>a.id));const osP=new Set(arr("os_equipe").flatMap(q=>q.passo_ids||[]));
+  if(o.cron){atvs().forEach(a=>{if(!ISO_OK(a.ini))return;if(inic.has(a.id)){fica.push(a.nome);return}const n=mv(a.ini);if(n===a.ini)return;
+      const nv={ini:n};if(blAtv(a.id))Object.assign(nv,{bl_motivo:o.motivo,bl_motivo_por:ui.who,bl_motivo_em:new Date().toISOString()});add("cronograma",a,nv)});
+    passosL().forEach(p=>{if(!ISO_OK(p.ini))return;if(osP.has(p.id)||(inic.has(p.atividade_id)&&p.ini<hoje)){fica.push(p.nome);return}add("cron_passos",p,{ini:mv(p.ini)})});}
+  if(o.hist)histL().forEach(h=>{if(inic.size&&h.fim<hoje)return;const i=inic.size&&h.ini<hoje?h.ini:mv(h.ini);let f=mv(h.fim);if(f<i)f=i;add("hist_plano",h,{ini:i,fim:f})});
+  if(o.lista&&dM)arr("mob_itens").forEach(i=>{if(ISO_OK(i.prazo)&&i.status!=="Pronto"&&i.status!=="N/A")add("mob_itens",i,{prazo:addDays(i.prazo,dM)})});
+  return{dE,dM,L,fica};}
+const semId=x=>{const y=Object.assign({},x);delete y.id;return y};
+async function ajGravar(rows){if(!navigator.onLine)throw new Error("sem internet. Conecte e tente de novo");await GX.gravarEmProjeto(PID,rows);}
+function formAjusteDatas(){if(!canAdmin()){toast("Só gerência e coordenação ajustam as datas do projeto.");return}
+  sheet("Ajustar datas · "+PRJ().navio,(b,close)=>{
+    const c=semId(cfg()),aj=S.config.get("ajustes_data")||{};const dN=n=>(n>0?"+":"")+n+" dia"+(Math.abs(n)===1?"":"s");
+    const mo=el("input",{id:"aj_m",type:"date",value:mobDate()}),en=el("input",{id:"aj_e",type:"date",value:c.entrada||""}),di=el("input",{id:"aj_d",type:"number",min:"1",value:c.dias||37});
+    const mt=el("input",{id:"aj_mt",placeholder:"Ex.: navio atrasou a chegada; pedido do armador"});
+    const ck=(id,t,on)=>{const i=el("input",{type:"checkbox",id});i.checked=on;i.addEventListener("change",()=>prev());return[i,el("label",{for:id},i,t)]};
+    const [k1,l1]=ck("aj_c","Cronograma macro e cronograma detalhado",true),[k2,l2]=ck("aj_h","Histograma de efetivo",true),[k3,l3]=ck("aj_l","Prazos da lista de mobilização",true);
+    const pv=el("div",{}),er=el("div",{class:"err"});const bt=el("button",{class:"btn pri",text:"Aplicar novas datas"});
+    const op=()=>({mob:mo.value,entrada:en.value,cron:k1.checked,hist:k2.checked,lista:k3.checked,motivo:mt.value.trim()});
+    const val=()=>!ISO_OK(mo.value)||!ISO_OK(en.value)?"Informe a mobilização e a entrada no dique.":mo.value>en.value?"A mobilização precisa ser antes da entrada no dique.":!(+di.value>=1)?"Informe os dias de docagem.":"";
+    const prev=()=>{er.textContent="";const e=val();if(e){pv.replaceChildren(el("div",{class:"notice warn",text:e}));return}
+      const p=ajPlano(op()),n=k=>p.L.filter(x=>x.c===k).length,at=p.L.filter(x=>x.c==="cronograma");
+      if(!p.dE&&!p.dM&&+di.value===+(c.dias||37)){pv.replaceChildren(el("div",{class:"sub",text:"Mude uma data ou use os botões acima para ver a prévia."}));return}
+      pv.replaceChildren(...[el("div",{class:"notice"},el("b",{text:"Prévia: "}),"mobilização "+dN(p.dM)+" · entrada "+dN(p.dE)+" · saída prevista "+fmtDate(addDays(en.value,+di.value))+". Vão mudar "+n("cronograma")+" atividade(s), "+n("cron_passos")+" passo(s), "+n("hist_plano")+" linha(s) do histograma e "+n("mob_itens")+" prazo(s) de mobilização."),
+        p.fica.length?el("div",{class:"notice warn",text:p.fica.length+" item(ns) já iniciado(s) ficam na data atual: "+p.fica.slice(0,5).join(", ")+(p.fica.length>5?"…":"")+"."}):null,
+        at.length?el("details",{},el("summary",{class:"sub",style:"cursor:pointer;padding:6px 0",text:"Ver as atividades"}),el("div",{class:"list"},at.map(x=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:x.x.nome}),el("div",{class:"s",text:fmtDate(x.x.ini)+" → "+fmtDate(x.novo.ini)})))))):null].filter(Boolean));};
+    [mo,en,di].forEach(i=>i.addEventListener("change",prev));
+    const tudo=n=>el("button",{class:"btn sm",type:"button",text:dN(n),onclick:()=>{if(ISO_OK(mo.value))mo.value=addDays(mo.value,n);if(ISO_OK(en.value))en.value=addDays(en.value,n);prev()}});
+    let fila=null;/* se a gravação cair no meio, repetir grava os mesmos valores: nunca move duas vezes */
+    const envia=async()=>{bt.disabled=true;er.textContent="Gravando…";try{await ajGravar(fila);close();toast("Datas ajustadas. Atualizando…");setTimeout(()=>location.reload(),1200)}
+      catch(x){bt.disabled=false;bt.textContent="Tentar gravar de novo";[mo,en,di,mt,k1,k2,k3].forEach(i=>i.disabled=true);er.textContent="Não foi possível gravar: "+(x&&x.message||"erro")+"."}};
+    bt.addEventListener("click",async()=>{if(fila)return envia();const e=val();if(e){er.textContent=e;return}const o=op(),p=ajPlano(o),dias=Math.round(+di.value);
+      if(!p.dE&&!p.dM&&dias===+(c.dias||37)&&o.entrada===c.entrada){er.textContent="Nenhuma data mudou.";return}if(!o.motivo){er.textContent="Informe o motivo do ajuste.";mt.focus();return}
+      const em=new Date().toISOString();
+      const antes=p.L.map(x=>({c:x.c,id:x.id,campos:Object.fromEntries(Object.keys(x.novo).map(k=>[k,x.x[k]==null?null:x.x[k]]))}));
+      const de={mobilizacao:c.mobilizacao||"",entrada:c.entrada||"",dias:c.dias||37},para={mobilizacao:o.mob,entrada:o.entrada,dias};
+      const rows=[{c:"config",id:"projeto",dados:Object.assign({},c,PRJ().navio&&!c.navio?{navio:PRJ().navio,nome:DOC(),cliente:PRJ().cliente,estaleiro:PRJ().local,estaleiro_curto:PRJ().localC}:{},para)},
+        {c:"config",id:"ajustes_data",dados:{hist:(aj.hist||[]).concat({em,por:ui.who,motivo:o.motivo,de,para,itens:p.L.length}).slice(-50),ultimo:{em,de,antes}}},
+        ...p.L.map(x=>({c:x.c,id:x.id,dados:Object.assign(semId(x.x),x.novo)}))];
+      const rp=S.projetos.get(PID);if(rp)rows.push({c:"projetos",id:PID,dados:Object.assign(semId(rp),{entrada:o.entrada,dias})});
+      fila=rows;await envia();});
+    b.append(el("div",{class:"sub",text:"Mude as datas e o cronograma acompanha. O que começa antes da entrada segue a mobilização; o resto segue a entrada. Manobras já programadas não mudam."}),
+      el("div",{class:"row"},el("span",{class:"sub",text:"Mover tudo:"}),tudo(-7),tudo(-1),tudo(1),tudo(7)),
+      el("div",{class:"frow"},field("Mobilização",mo),field("Entrada no dique",en),field("Dias de docagem",di)),el("div",{class:"checks"},l1,l2,l3),field("Motivo *",mt),pv,er,el("div",{class:"row"},el("span",{class:"spacer"}),bt));
+    const h=(aj.hist||[]).slice().reverse();
+    if(h.length)b.append(el("h4",{text:"Ajustes anteriores"}),el("div",{class:"list"},h.slice(0,10).map((x,i)=>el("div",{class:"li",style:"flex-wrap:wrap"},el("div",{class:"main",style:"min-width:200px"},el("div",{class:"t",text:(x.desfeito?"Desfeito · ":"")+"Entrada "+fmtDate(x.de.entrada)+" → "+fmtDate(x.para.entrada)}),el("div",{class:"s",text:x.motivo+" · "+fmtDT(x.em)+" · "+nameOf(x.por)})),
+      i===0&&aj.ultimo&&aj.ultimo.em===x.em&&!x.desfeito?el("button",{class:"btn sm",text:"Desfazer",onclick:async ev=>{if(!confirm("Voltar as datas para como estavam antes deste ajuste?"))return;const B=ev.currentTarget;B.disabled=true;
+        const R=[{c:"config",id:"projeto",dados:Object.assign({},c,aj.ultimo.de)}];
+        aj.ultimo.antes.forEach(a=>{const v=S[a.c]&&S[a.c].get(a.id);if(v)R.push({c:a.c,id:a.id,dados:Object.assign(semId(v),a.campos)})});
+        const rp=S.projetos.get(PID);if(rp)R.push({c:"projetos",id:PID,dados:Object.assign(semId(rp),{entrada:aj.ultimo.de.entrada,dias:aj.ultimo.de.dias})});
+        R.push({c:"config",id:"ajustes_data",dados:{hist:aj.hist.map(y=>y.em===x.em?Object.assign({},y,{desfeito:new Date().toISOString(),desfeito_por:ui.who}):y),ultimo:null}});
+        try{await ajGravar(R);close();toast("Ajuste desfeito. Atualizando…");setTimeout(()=>location.reload(),1200)}catch(e){B.disabled=false;er.textContent="Não foi possível desfazer: "+(e&&e.message||"erro")+"."}}}):null))));
+    prev();});}
 
 /* ===== HSEQ (aba própria) ===== */
 function vHseq(m){
