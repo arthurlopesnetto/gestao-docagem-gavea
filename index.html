@@ -3890,7 +3890,7 @@ function relatorioDiario(d){
 /* Cronograma inicial = PREMISSA (Arthur, 28/11): mobilização 03/01/2027, entrada no dique 07/01, 37 dias. Revisar item a item com o Arthur.
    Avanço real de cada atividade: áreas de campo ligadas (avanço do registro de Fim) ou lançamento manual (cron_avanco).
    Financeiro: medições dos itens da PPU ligados às mesmas áreas (só para quem vê a PPU). */
-const PV=[["macro","Cronograma macro"],["ativ","Por atividade"],["passos","Cronograma detalhado"],["curva","Curvas S"],["sim","Simulador"],["rec","Plano de recuperação"],["mob","Mobilização"],["hh","Efetivo e HH"],["clima","Clima e janelas"],["hist","Histograma"],["org","Organograma"]];
+const PV=[["macro","Cronograma macro"],["meu","Meu cronograma"],["ativ","Por atividade"],["passos","Cronograma detalhado"],["curva","Curvas S"],["sim","Simulador"],["rec","Plano de recuperação"],["mob","Mobilização"],["hh","Efetivo e HH"],["clima","Clima e janelas"],["hist","Histograma"],["org","Organograma"]];
 const pCfg=()=>S.config.get("planejamento")||{};
 const atvs=()=>arr("cronograma").sort((a,b)=>(a.ordem||0)-(b.ordem||0));
 const aFim=a=>addDays(a.ini,(+a.dur||1)-1);
@@ -3922,6 +3922,7 @@ function vPlanejamento(m){
   if(!c.revisado)m.append(el("div",{class:"notice warn"},el("b",{text:"Cronograma inicial é premissa. "}),"Datas, durações e pesos foram montados a partir do award e ainda serão revisados com o Arthur. "+(canAdmin()?"":""),
     canAdmin()?el("button",{class:"btn sm",style:"margin-left:6px",text:"Marcar como revisado",onclick:async()=>{if(await save("config","planejamento",Object.assign({},c,{revisado:true,revisado_por:ui.who,revisado_em:new Date().toISOString()},{}))) toast("Cronograma marcado como revisado.")}}):null));
   m.append(el("div",{class:"chips"},visV("planejamento",PV).map(([k,l])=>el("button",{class:"chip","aria-pressed":ui.planV===k,text:l,onclick:()=>{ui.planV=k;render()}}))));
+  if(ui.planV==="meu"){planMeu(m);return;}
   if(ui.planV==="mob"){planMob(m);return;}
   if(ui.planV==="hh"){planHH(m);return;}
   if(ui.planV==="clima"){planClima(m);return;}
@@ -4964,6 +4965,106 @@ function formAjusteDatas(){if(!canAdmin()){toast("Só gerência e coordenação 
         R.push({c:"config",id:"ajustes_data",dados:{hist:aj.hist.map(y=>y.em===x.em?Object.assign({},y,{desfeito:new Date().toISOString(),desfeito_por:ui.who}):y),ultimo:null}});
         try{await ajGravar(R);close();toast("Ajuste desfeito. Atualizando…");setTimeout(()=>location.reload(),1200)}catch(e){B.disabled=false;er.textContent="Não foi possível desfazer: "+(e&&e.message||"erro")+"."}}}):null))));
     prev();});}
+
+/* ===== MEU CRONOGRAMA (Arthur, 29/12): guarda o arquivo do cronograma e leva as linhas para o app =====
+   Lê Excel, CSV, XML do MS Project ou linhas coladas. config/meu_cronograma {arquivos:[…]};
+   config/meu_cron_ant {em,por,origem,antes:[{c,id,dados}],novos:[{c,id}]}: situação anterior da última importação, para desfazer. */
+const MC_COL=[["nome","Atividade *"],["ini","Início *"],["fim","Término"],["dur","Duração"],["grupo","Fase / grupo"],["item","Item / EDT (1.2.3)"],["nivel","Nível"],["peso","Peso (%)"],["qtd","Quantidade"],["un","Unidade"],["frente","Frente / equipe"],["local","Local"],["pred","Predecessora"]];
+const MC_RE={nome:/^(nome da tarefa|task name|atividades?|tarefas?|servicos?|descricao( d[aoe].*)?|nome|name|description|activity( name)?|task)$/,ini:/^((data (de |do )?)?inicio( previsto| planejado| prev\.?)?|start( date)?|begin|comeco)$/,fim:/^((data (de |do )?)?(termino|fim|final|conclusao)( previsto| planejado| prev\.?)?|finish( date)?|end( date)?)$/,
+  dur:/^(duracao.*|dias|duration.*|dur\.?|prazo \(?dias\)?)$/,grupo:/^(fase|grupo|etapa|disciplina|area|sistema|phase|group|categoria)$/,item:/^(item|edt|wbs|eap|codigo|cod\.?)$/,nivel:/^(nivel.*|outline level|level)$/,peso:/^(peso.*|weight.*)$/,qtd:/^(quantidade|qtd\.?|qtde\.?|quant\.?|qty)$/,un:/^(unidade|un\.?|und\.?|unit)$/,frente:/^(frente|equipe|time|recursos?|nomes dos recursos|resource names|responsavel)$/,local:/^(local|localizacao|location)$/,pred:/^(predecessoras?|predecessors?)$/};
+const MC_MES={jan:1,fev:2,feb:2,mar:3,abr:4,apr:4,mai:5,may:5,jun:6,jul:7,ago:8,aug:8,set:9,sep:9,out:10,oct:10,nov:11,dez:12,dec:12};
+function mcData(v,mdy){if(v==null||v==="")return"";
+  if(typeof v==="number"||/^\d{5}(\.\d+)?$/.test(String(v).trim())){const n=Math.floor(+v+1e-6);if(n<20000||n>80000)return"";return new Date(Date.UTC(1899,11,30)+n*864e5).toISOString().slice(0,10)}
+  const t=normN(v);let y,mm,d,x=t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(x){y=+x[1];mm=+x[2];d=+x[3]}
+  else if((x=t.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?!\d)/))){d=+x[1];mm=+x[2];y=+x[3];if(mdy)[d,mm]=[mm,d]}
+  else if((x=t.match(/(\d{1,2})(?:[\s\/.\-]|de)+([a-z]{3})[a-z]*\.?(?:[\s\/.,\-]|de)+(\d{4}|\d{2})(?!\d)/))){d=+x[1];mm=MC_MES[x[2]];y=+x[3]}
+  else if((x=t.match(/([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/))){d=+x[2];mm=MC_MES[x[1]];y=+x[3]}
+  else return"";
+  if(y<100)y+=2000;const z=new Date(Date.UTC(y,(mm||0)-1,d));return mm&&z.getUTCMonth()===mm-1&&z.getUTCDate()===d&&y>1990&&y<2100?z.toISOString().slice(0,10):"";}
+const mcNum=v=>{if(typeof v==="number")return v;const t=String(v==null?"":v).replace(/[^\d,.\-]/g,"");if(!/\d/.test(t))return null;const n=+(t.includes(",")?t.replace(/\./g,"").replace(",","."):t);return isFinite(n)?n:null};
+function mcDur(v){const n=mcNum(v);if(n==null)return null;const t=typeof v==="number"?"":normN(v);const k=/\d\s*e?(h|hr|hrs|hora|horas)\b/.test(t)?1/24:/\d\s*e?(sem|semana|semanas|w|wk|wks|week|weeks)\b/.test(t)?7:/\d\s*(mes|meses|mo|mon|months?)\b/.test(t)?30:1;return Math.max(1,Math.ceil(n*k-1e-9))}
+function mcXml(t){const D=new DOMParser().parseFromString(t,"application/xml");if(D.getElementsByTagName("parsererror").length)throw new Error("o XML não pôde ser lido");
+  const g=(n,k)=>{for(const c of n.children)if(c.localName===k)return c.textContent;return""};const T=[...D.getElementsByTagName("*")].filter(n=>n.localName==="Task"&&g(n,"Name")&&g(n,"IsNull")!=="1"&&g(n,"OutlineLevel")!=="0");
+  if(!T.length)throw new Error("não achei tarefas neste XML. Use o XML salvo pelo MS Project");
+  return[["Nome da tarefa","Início","Término","Nível"]].concat(T.map(n=>[g(n,"Name"),g(n,"Start").slice(0,10),g(n,"Finish").slice(0,10),g(n,"OutlineLevel")]));}
+function mcCab(R){let best=0,bs=-1;R.slice(0,40).forEach((l,i)=>{const H=(l||[]).map(normN);const n=Object.values(MC_RE).filter(re=>H.some(h=>re.test(h))).length;if(n>bs){bs=n;best=i}});
+  const H=[...(R[best]||[])].map(normN),map={},us=new Set();MC_COL.forEach(([k])=>{const i=H.findIndex((h,j)=>!us.has(j)&&MC_RE[k].test(h));if(i>=0){map[k]=i;us.add(i)}});return{lin:best,map};}
+/* linhas da planilha → atividades; linha-resumo (que tem filhas) vira a fase das filhas */
+function mcLinhas(R,lin,map){const v=(l,k)=>map[k]==null?"":(l[map[k]]==null?"":l[map[k]]);const L=R.slice(lin+1).filter(l=>l&&String(v(l,"nome")).trim());
+  let mdy=false,dmy=false;L.forEach(l=>["ini","fim"].forEach(k=>{const x=String(v(l,k)).match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-]\d{2,4}/);if(x){if(+x[1]>12)dmy=true;if(+x[2]>12)mdy=true}}));mdy=mdy&&!dmy;
+  const N=L.map(l=>{const it=String(v(l,"item")).trim().replace(/\.+$/,"");const nv=map.nivel!=null?mcNum(v(l,"nivel")):/^\d+(\.\d+)*$/.test(it)?it.split(".").length:null;return{l,nome:String(v(l,"nome")).trim().replace(/\s+/g," "),nv}});
+  const pil=[];N.forEach((x,i)=>{if(x.nv==null){x.anc=[];return}while(pil.length&&pil[pil.length-1].nv>=x.nv)pil.pop();x.anc=pil.map(p=>p.nome);x.pai=!!(N[i+1]&&N[i+1].nv!=null&&N[i+1].nv>x.nv);pil.push(x)});
+  const F=N.filter(x=>!x.pai);const r0=F.length&&F.every(x=>x.anc.length&&x.anc[0]===F[0].anc[0])&&F.some(x=>x.anc.length>1);const out=[],ruins=[];const vis={};
+  F.forEach(x=>{const ini=mcData(v(x.l,"ini"),mdy);let fim=mcData(v(x.l,"fim"),mdy);if(!ini){ruins.push(x.nome+" (sem data de início)");return}if(fim&&fim<ini){ruins.push(x.nome+" (término antes do início)");return}
+    const dur=fim?dnum(fim)-dnum(ini)+1:mcDur(v(x.l,"dur"))||1;const grupo=String(v(x.l,"grupo")).trim()||(r0?x.anc[1]||x.anc[0]:x.anc[0])||"";const ch=normN(grupo)+"|"+normN(x.nome);vis[ch]=(vis[ch]||0)+1;
+    out.push({nome:x.nome,ini,dur,grupo,rep:vis[ch],peso:mcNum(v(x.l,"peso")),qtd:mcNum(v(x.l,"qtd")),un:String(v(x.l,"un")).trim(),frente:String(v(x.l,"frente")).trim(),local:String(v(x.l,"local")).trim(),pred:String(v(x.l,"pred")).trim()})});
+  return{out,ruins,resumos:N.length-F.length,mdy};}
+const mcFrente=t=>{t=normN(t);return/pint|hidroj|tinta|primer|jato/.test(t)?"Pintura":/resgate/.test(t)?"Resgate":/cald|irata|sold|anodo|chapa|tubul|valv/.test(t)?"Caldeiraria IRATA":"Outra"};
+function mcPlano(L,dest,modo,temPeso,origem){const agora=new Date().toISOString(),col=dest==="macro"?"cronograma":"cron_passos";const E=dest==="macro"?atvs():passosL();const us=new Set(),hoje=todayISO();
+  const totD=L.reduce((s,x)=>s+x.dur,0)||1,pesoDia=atvs().reduce((s,a)=>s+(+a.peso||0),0)/(atvs().reduce((s,a)=>s+(+a.dur||1),0)||1)||1;
+  const nomeG=x=>dest==="macro"?x.grupo||"Geral":(S.cronograma.get(x.atividade_id)||{}).nome||"";
+  const acha=x=>{const C=E.filter(e=>!us.has(e.id)&&normN(e.nome)===normN(x.nome));return C.find(e=>normN(nomeG(e))===normN(x.grupo))||(C.length===1||!x.grupo?C[0]:null)};
+  const base=E.reduce((s,e)=>Math.max(s,+e.ordem||0),0);const it=L.map((x,i)=>{const e=acha(x);if(e)us.add(e.id);const d=Object.assign({},e||{},{nome:x.nome,ini:x.ini,dur:x.dur,editado_por:ui.who,editado_em:agora,origem_imp:origem});delete d.id;
+    if(modo==="troca"||!e)d.ordem=(modo==="troca"?0:base)+(i+1)*10;if(x.qtd!=null)d.qtd=x.qtd;if(x.un)d.unidade=x.un;
+    if(dest==="macro"){if(x.grupo||!e)d.grupo=x.grupo||"Geral";d.peso=temPeso?x.peso||0:modo==="troca"?Math.round(x.dur/totD*1e4)/100:e?+e.peso||0:Math.round(pesoDia*x.dur*100)/100;if(!e){d.area_ids=[];d.obs=x.local||""}
+      if(e&&blAtv(e.id)&&(e.ini!==x.ini||+e.dur!==x.dur))Object.assign(d,{bl_motivo:"Importação: "+origem,bl_motivo_por:ui.who,bl_motivo_em:agora});}
+    else{if(x.frente||!e)d.frente=mcFrente(x.frente||x.nome+" "+x.grupo);if(x.local)d.local=x.local;if(x.pred)d.pred=x.pred;if(!e){const a=atvs().find(a=>normN(a.nome)===normN(x.grupo));Object.assign(d,{atividade_id:a?a.id:"",turnos:["Dia","Noite"],equipe_ids:[],area_id:""})}}
+    return{e,id:e?e.id:uid(dest==="macro"?"at":"ps")+i,d,muda:!e||e.ini!==x.ini||+e.dur!==x.dur}});
+  const osP=new Set(arr("os_equipe").flatMap(q=>q.passo_ids||[]));const resto=modo==="troca"?E.filter(e=>!us.has(e.id)):[];const fica=resto.filter(e=>dest==="macro"?realPct(e,hoje)>0||arr("cron_avanco").some(v=>v.atividade_id===e.id):osP.has(e.id));
+  return{col,it,sai:resto.filter(e=>!fica.includes(e)),fica};}
+function planMeu(m){const pode=isPlan()||canAdmin(),cf=S.config.get("meu_cronograma")||{},A=cf.arquivos||[],ant=S.config.get("meu_cron_ant");
+  const stx=el("div",{class:"sub"});const fa=el("input",{type:"file",id:"mc_a",multiple:true,accept:".pdf,.xlsx,.xls,.csv,.xml,.mpp,image/*"});
+  const grava=L=>save("config","meu_cronograma",Object.assign(semId(cf),{arquivos:L}));
+  m.append(el("div",{class:"card",style:"display:flex;flex-direction:column;gap:8px"},el("h3",{style:"font-size:20px",text:"Arquivos do meu cronograma"}),
+    el("div",{class:"sub",text:"Guarde aqui o cronograma original (PDF, Excel, MS Project ou foto) para a equipe consultar. Guardar o arquivo não muda o cronograma do app."}),
+    A.length?el("div",{class:"list"},A.slice().reverse().map(f=>el("div",{class:"li",style:"flex-wrap:wrap"},el("div",{class:"main",style:"min-width:180px"},el("div",{class:"t",text:f.nome||"arquivo"}),el("div",{class:"s",text:fmtDT(f.em)+" · "+nameOf(f.por)})),
+      el("a",{class:"btn sm",href:safeUrl(f.url),target:"_blank",rel:"noopener",text:"Abrir"}),pode?el("button",{class:"btn sm",text:"Tirar da lista",onclick:async()=>{if(confirm("Tirar \""+f.nome+"\" da lista?"))await grava(A.filter(x=>x!==f))}}):null))):el("div",{class:"empty",text:"Nenhum arquivo guardado."}),
+    pode?field("Adicionar arquivo",fa):null,stx));
+  fa.addEventListener("change",async()=>{if(!fa.files.length||!needWho())return;fa.disabled=true;try{const N=await subirArq([...fa.files],stx);const em=new Date().toISOString();if(await grava(A.concat(N.map(x=>Object.assign(x,{em,por:ui.who})))))toast("Arquivo guardado.")}catch(e){stx.textContent="Não foi possível enviar: "+(e&&e.message||"erro")+"."}fa.disabled=false});
+  if(!pode){m.append(el("div",{class:"notice",text:"Só Planejamento, gerência e coordenação levam o cronograma para o app."}));return}
+  m.append(el("div",{class:"card",style:"display:flex;flex-direction:column;gap:8px"},el("h3",{style:"font-size:20px",text:"Colocar o meu cronograma no app"}),
+    el("div",{class:"sub",text:"O app lê as atividades e as datas e monta o Gantt e as curvas S. Aceita Excel, CSV, XML do MS Project ou linhas copiadas da planilha. Você confere antes de gravar."}),
+    el("div",{class:"row"},el("button",{class:"btn pri",text:"Importar cronograma",onclick:()=>formMeuCron()}),ant?el("button",{class:"btn",text:"Desfazer última importação",onclick:async ev=>{
+      if(!confirm("Voltar o cronograma para como estava antes da importação de "+fmtDT(ant.em)+"? Edições feitas depois nessas atividades também voltam."))return;const B=ev.currentTarget;B.disabled=true;
+      try{await ajGravar((ant.antes||[]).map(a=>({c:a.c,id:a.id,dados:a.dados})));for(const n of ant.novos||[])if(S[n.c].has(n.id)&&!await remove(n.c,n.id))throw new Error("parte dos itens não voltou; clique de novo");await remove("config","meu_cron_ant");toast("Importação desfeita. Atualizando…");setTimeout(()=>location.reload(),1200)}
+      catch(e){B.disabled=false;toast("Não foi possível desfazer: "+(e&&e.message||"erro"))}}}):null),
+    ant?el("div",{class:"sub",text:"Última importação: "+ant.origem+" · "+fmtDT(ant.em)+" · "+nameOf(ant.por)}):null));}
+function formMeuCron(){if(!needWho())return;sheet("Importar meu cronograma",(b,close)=>{
+  const f=el("input",{type:"file",id:"mc_f",accept:".xlsx,.xls,.csv,.txt,.xml,.mpp,.pdf"}),ta=el("textarea",{id:"mc_t",rows:4,style:"min-height:84px",placeholder:"Linhas copiadas do Excel ou do MS Project, com a linha de títulos"});
+  const dest=sel("mc_d",[["macro","Cronograma macro (atividades, Gantt e curvas S)"],["passos","Cronograma detalhado (passos por equipe)"]],"macro"),modo=sel("mc_m",[["junta","Atualizar as de mesmo nome e acrescentar as novas"],["troca","Substituir: tirar do app o que não está no meu cronograma"]],"junta");
+  const er=el("div",{class:"err"}),abas=el("div"),cols=el("div"),pv=el("div");const bt=el("button",{class:"btn pri",text:"Gravar no cronograma",disabled:true});let R=null,lin=0,map={},origem="",P=null,fila=null,wb=null;
+  const guarda=el("input",{type:"checkbox",id:"mc_g"});guarda.checked=true;
+  const prev=()=>{P=null;bt.disabled=true;if(!R){pv.replaceChildren();return}if(map.nome==null||map.ini==null){pv.replaceChildren(el("div",{class:"notice warn",text:"Escolha acima qual coluna é a atividade e qual é o início."}));return}
+    const X=mcLinhas(R,lin,map);if(!X.out.length){pv.replaceChildren(el("div",{class:"notice warn",text:"Nenhuma linha com atividade e data de início válida. Confira as colunas."}));return}
+    P=mcPlano(X.out,dest.value,modo.value,map.peso!=null,origem);bt.disabled=false;const nv=P.it.filter(x=>!x.e).length,mu=P.it.filter(x=>x.e&&x.muda).length;const ini=X.out.reduce((a,x)=>x.ini<a?x.ini:a,X.out[0].ini),fim=X.out.reduce((a,x)=>{const z=aFim(x);return z>a?z:a},"");
+    pv.replaceChildren(...[el("div",{class:"notice"},el("b",{text:"Prévia: "}),X.out.length+" atividade(s), de "+fmtDate(ini)+" a "+fmtDate(fim)+". "+nv+" nova(s), "+mu+" com data ou duração diferente, "+(P.it.length-nv-mu)+" com as mesmas datas."+(P.sai.length?" "+P.sai.length+" sai(em) do app.":"")+(X.resumos?" "+X.resumos+" linha(s) de resumo viraram fase.":"")+(X.mdy?" Datas lidas como mês/dia/ano.":"")),
+      P.sai.length?el("div",{class:"notice warn",text:"Saem do app: "+P.sai.slice(0,8).map(x=>x.nome).join(", ")+(P.sai.length>8?" e mais "+(P.sai.length-8):"")+". As ligações com áreas e serviços dessas atividades saem junto. Dá para desfazer."}):null,
+      P.fica.length?el("div",{class:"notice warn",text:"Já têm avanço ou OS e não saem: "+P.fica.map(x=>x.nome).slice(0,8).join(", ")+(P.fica.length>8?"…":"")+"."}):null,
+      X.ruins.length?el("div",{class:"notice warn",text:X.ruins.length+" linha(s) ficam de fora: "+X.ruins.slice(0,6).join("; ")+(X.ruins.length>6?"…":"")+"."}):null,
+      el("div",{class:"tbl",style:"max-height:320px;overflow:auto"},el("table",{},el("thead",{},el("tr",{},["Atividade","Fase","Início","Término","Dias","No app"].map(h=>el("th",{text:h})))),el("tbody",{},X.out.slice(0,300).map((x,i)=>{const q=P.it[i];return el("tr",{},el("td",{text:x.nome}),el("td",{text:x.grupo||"—"}),el("td",{class:"num",text:fmtDate(x.ini)}),el("td",{class:"num",text:fmtDate(aFim(x))}),el("td",{class:"num",text:String(x.dur)}),el("td",{text:!q.e?"Nova":q.muda?"Era "+fmtDate(q.e.ini)+", "+(q.e.dur||1)+" d":"Igual"}))})))),
+      X.out.length>300?el("div",{class:"sub",text:"Mostrando 300 de "+X.out.length+". Todas serão gravadas."}):null].filter(Boolean));};
+  const usa=Q=>{R=Q.filter(l=>l&&l.some(c=>String(c==null?"":c).trim()));if(R.length<2){R=null;er.textContent="Preciso da linha de títulos e de pelo menos uma atividade.";cols.replaceChildren();prev();return}
+    const c=mcCab(R);lin=c.lin;map=c.map;const larg=R.reduce((a,l)=>Math.max(a,l.length),0);const op=[["","—"]].concat([...Array(larg).keys()].map(i=>[i,String(R[lin][i]==null||R[lin][i]===""?"Coluna "+(i+1):R[lin][i]).slice(0,40)]));
+    cols.replaceChildren(el("details",{open:map.nome==null||map.ini==null},el("summary",{class:"sub",style:"cursor:pointer;padding:6px 0",text:"Conferir as colunas"}),el("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px"},MC_COL.map(([k,l])=>{const s=sel("mc_c_"+k,op,map[k]==null?"":map[k]);s.addEventListener("change",()=>{if(s.value==="")delete map[k];else map[k]=+s.value;prev()});return field(l,s)}))));prev();};
+  const aba=n=>{const X=window.XLSX;usa(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""}))};
+  f.addEventListener("change",async()=>{const fl=f.files[0];er.textContent="";R=null;wb=null;abas.replaceChildren();cols.replaceChildren();prev();if(!fl)return;origem=fl.name;
+    try{if(/\.mpp$/i.test(fl.name))throw new Error("o app não abre .mpp. No MS Project, use Arquivo › Salvar como e escolha XML ou Excel");if(/\.pdf$/i.test(fl.name))throw new Error("PDF não dá para importar. Guarde-o em Arquivos e importe o Excel ou o XML");
+      if(/\.xlsx?$/i.test(fl.name)){er.textContent="Lendo…";const X=await loadXLSX();wb=X.read(await fl.arrayBuffer());er.textContent="";
+        const notas=wb.SheetNames.map(n=>{const Q=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""});const c=mcCab(Q).map;return(c.nome!=null?10:0)+(c.ini!=null?10:0)+Object.keys(c).length});const mel=wb.SheetNames[notas.indexOf(Math.max(...notas))];
+        if(wb.SheetNames.length>1){const s=sel("mc_s",wb.SheetNames,mel);s.addEventListener("change",()=>aba(s.value));abas.append(field("Aba da planilha",s))}aba(mel);}
+      else{const buf=await fl.arrayBuffer();let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(buf);t=t.replace(/^\ufeff/,"");usa(/\.xml$/i.test(fl.name)?mcXml(t):parseTab(t))}}
+    catch(e){R=null;prev();er.textContent="Não foi possível ler: "+(e&&e.message==="load"?"sem internet para abrir o Excel":e&&e.message||"erro")+"."}});
+  ta.addEventListener("input",()=>{er.textContent="";if(!ta.value.trim())return;f.value="";wb=null;abas.replaceChildren();origem="Linhas coladas";usa(parseTab(ta.value))});
+  [dest,modo].forEach(x=>x.addEventListener("change",prev));
+  const envia=async()=>{bt.disabled=true;er.textContent="Gravando…";try{await ajGravar(fila.rows);for(const id of fila.sai)if(S[fila.col].has(id)&&!await remove(fila.col,id))throw new Error("parte das atividades antigas não saiu");close();toast("Cronograma gravado. Atualizando…");setTimeout(()=>location.reload(),1200)}
+    catch(e){bt.disabled=false;bt.textContent="Tentar gravar de novo";b.querySelectorAll("input,select,textarea").forEach(i=>i.disabled=true);er.textContent="Não foi possível gravar: "+(e&&e.message||"erro")+"."}};
+  bt.addEventListener("click",async()=>{if(fila)return envia();if(!P)return;if(P.sai.length&&!confirm(P.sai.length+" atividade(s) que não estão no seu cronograma vão sair do app. Continuar?"))return;bt.disabled=true;
+    const em=new Date().toISOString(),antes=P.it.filter(x=>x.e).map(x=>x.e).concat(P.sai).map(e=>({c:P.col,id:e.id,dados:semId(e)}));
+    const rows=[{c:"config",id:"meu_cron_ant",dados:{em,por:ui.who,origem,antes,novos:P.it.filter(x=>!x.e).map(x=>({c:P.col,id:x.id}))}},...P.it.map(x=>({c:P.col,id:x.id,dados:x.d}))];
+    if(guarda.checked&&f.files[0]){try{const N=await subirArq([f.files[0]],er);const cf=S.config.get("meu_cronograma")||{};rows.push({c:"config",id:"meu_cronograma",dados:Object.assign(semId(cf),{arquivos:(cf.arquivos||[]).concat(N.map(x=>Object.assign(x,{em,por:ui.who})))})})}catch(e){if(!confirm("O arquivo original não pôde ser guardado. Gravar só as atividades?")){bt.disabled=false;er.textContent="";return}}}
+    fila={rows,sai:P.sai.map(x=>x.id),col:P.col};await envia();});
+  b.append(field("Arquivo do cronograma",f),field("Ou cole as linhas da planilha",ta),abas,field("Onde colocar",dest),field("O que fazer com o cronograma atual",modo),cols,pv,el("label",{for:"mc_g",style:"display:flex;gap:8px;align-items:center"},guarda,"Guardar também o arquivo original"),er,el("div",{class:"row"},el("span",{class:"spacer"}),bt));});}
 
 /* ===== HSEQ (aba própria) ===== */
 function vHseq(m){
