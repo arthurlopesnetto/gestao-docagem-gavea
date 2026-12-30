@@ -642,7 +642,7 @@ const SERV_X=["Produção (quantidades)","Work list (aceite)","Consumo de tinta"
 const EQ_V=[["turno","Equipamentos"],["ck","Checklists do dia"],["ctl","Mobilização e controle"],["dash","Indicadores"]];
 const MAN_V=[["prog","Programação"],["sol","Solicitações"],["mapa","Posição dos guindastes"],["plan","Planilha"],["links","Links e cadastros"]];
 const FIN_V=()=>[["junto","Tudo junto"],["ppu","PPU inicial"],["vor","Extras (VOR)"],["custos","Custos e margem"],["evm","Valor agregado (EVM)"],["fat","Conferência de faturas"],["est","Docagens "+estNome()]];
-const modCat=()=>[["servicos","Serviços",FRENTES.concat(SERV_X).map(f=>[f,f])],["equip","Equipamentos",EQ_V],["manobras","Manobras",MAN_V],["facilities","Facilities",FAC_V],["planejamento","Planejamento",PV],["gestao","Gestão do projeto",GV],
+const modCat=()=>[["servicos","Serviços",FRENTES.map(f=>[f,f]).concat([["Troca de ânodo","Caldeiraria › Troca de ânodo"]],SERV_X.map(f=>[f,f]))],["equip","Equipamentos",EQ_V],["manobras","Manobras",MAN_V],["facilities","Facilities",FAC_V],["planejamento","Planejamento",PV],["gestao","Gestão do projeto",GV],
   ["eng","Engenharia",ENG_V.concat(DOC_V.map(([k,l])=>["doc/"+k,"Docagem de classe › "+l]))],["sms","HSEQ (SMS e qualidade)",SMS_V],["vor","Serviços extras (VOR)",[]],["aprovacao","Aprovação",[]],["financeiro","Físico-financeiro",FIN_V()]];
 const modOff=()=>{const o=(S.config.get("modulos_ativos")||{}).off;return Array.isArray(o)?o:[]};
 function modOn(k){const off=modOff();if(!off.length)return true;const p=k.split("/");for(let i=1;i<=p.length;i++)if(off.includes(p.slice(0,i).join("/")))return false;return true;}
@@ -661,7 +661,7 @@ function formModulos(){if(!canAdmin()){toast("Só gerência e coordenação muda
     const linha=(id,txt,on,fn,forte)=>{const i=el("input",{type:"checkbox",id});i.checked=on;i.addEventListener("change",()=>{fn(i.checked);draw(id)});return el("label",{for:id},i,forte?el("b",{text:txt}):txt)};
     const setTab=(C,on)=>{if(!on){off.add(C[0]);return}off.delete(C[0]);const D=diretos(C);if(D.length&&D.every(k=>off.has(k)))filhos(C).forEach(k=>off.delete(k));};
     const setSub=(C,k,on)=>{
-      const L=[k];if(k==="servicos/Pintura")L.push("servicos/Consumo de tinta");
+      const L=[k];if(k==="servicos/Pintura")L.push("servicos/Consumo de tinta");if(k==="servicos/Caldeiraria")L.push("servicos/Troca de ânodo");if(on&&k==="servicos/Troca de ânodo")L.push("servicos/Caldeiraria");
       L.forEach(x=>on?off.delete(x):off.add(x));
       if(on){off.delete(C[0]);if(k.startsWith("eng/doc/"))off.delete("eng/doc");if(k==="eng/doc"&&DOCK().every(x=>off.has(x)))DOCK().forEach(x=>off.delete(x));return}
       if(k.startsWith("eng/doc/")&&DOCK().every(x=>off.has(x)))off.add("eng/doc");
@@ -3124,17 +3124,60 @@ function osBlock(m,f){
     const pr=o?null:osProg(e,ui.date,ui.turno);
     const c=el("div",{class:"card eqcard"},el("div",{class:"row"},el("b",{text:e.nome}),el("span",{class:"spacer"}),o?el("span",{class:"pill "+(OS_ST[o.situacao]||"p-info"),text:o.situacao}):pr?el("span",{class:"pill p-info",text:"programada"}):el("span",{class:"pill p-mute",text:"sem OS"})));
     c.append(el("div",{class:"sub",text:"Supervisor: "+(e.supervisor||"—")+" · "+(e.integrantes||0)+" integrantes"}));
-    if(o){c.append(el("div",{style:"font-weight:600",text:o.numero+" · "+o.servico}),el("div",{class:"sub",text:[o.area_id?(S.areas.get(o.area_id)||{}).nome:"",o.local,"Solicitante: "+o.solicitante,o.presentes!=null?o.presentes+"/"+(e.integrantes||"?")+" presentes"+(o.completa==="Não"?" (incompleta)":""):"",o.pt_num?"PT "+o.pt_num:""].filter(Boolean).join(" · ")}),marcosRow(o),el("div",{},statusPill(o)));}
+    if(o){c.append(el("div",{style:"font-weight:600",text:o.numero+" · "+o.servico}),el("div",{class:"sub",text:[o.area_id?(S.areas.get(o.area_id)||{}).nome:"",o.local,"Solicitante: "+o.solicitante,o.presentes!=null?o.presentes+"/"+(e.integrantes||"?")+" presentes"+(o.completa==="Não"?" (incompleta)":""):"",o.pt_num?"PT "+o.pt_num:""].filter(Boolean).join(" · ")}),o.tipo_os==="anodo"?el("div",{class:"sub",text:"Troca de ânodo: "+anRes(o)}):"",marcosRow(o),el("div",{},statusPill(o)));}
     if(pr)c.append(el("div",{class:"notice"},el("b",{text:"Programada pelo cronograma: "}),pr.servico,el("div",{class:"sub",text:[pr.area_id?(S.areas.get(pr.area_id)||{}).nome:"",pr.local,pr.qtd?"meta "+pr.qtd:"",pr.pt_tipo?"PT: "+pr.pt_tipo:"",pr.recursos?"Recursos: "+pr.recursos:""].filter(Boolean).join(" · ")})));
     if(!o&&!pr){const nx=proxProg(e,ui.date);c.append(nx?el("div",{class:"notice"},el("div",{text:"Nada programado neste dia. Próxima OS programada: "+fmtDate(nx.d)}),el("div",{class:"sub",text:nx.p.nome}),el("button",{class:"btn sm",style:"margin-top:6px",text:"Ir para "+fmtDate(nx.d),onclick:()=>{ui.date=nx.d;$("#fDate").value=nx.d;render()}})):el("div",{class:"sub",text:"Nada programado para esta equipe no cronograma detalhado."}));}
     c.append(el("div",{class:"row"},o?el("button",{class:"btn sm",text:"Atualizar OS",onclick:()=>formOS(e,o)}):el("button",{class:"btn sm pri",text:pr?"Abrir OS programada":"Abrir OS do dia",onclick:()=>formOS(e,null,pr)}),o?el("button",{class:"btn sm",text:"Hora parada",onclick:()=>formParada(null,o)}):null,o?el("button",{class:"btn sm",text:"Time sheet",onclick:()=>formTS(o)}):null));return c;})));
   const outro=eqs.filter(e=>e.turno!==ui.turno);if(outro.length)m.append(el("div",{class:"sub",text:"Equipes do turno "+(ui.turno==="Dia"?"noite":"dia")+": "+outro.map(e=>e.nome).join(", ")+". Troque o turno no topo para ver."}));
   if(isPlan())m.append(el("div",{class:"row"},el("button",{class:"btn sm",text:"Cadastro das equipes",onclick:()=>formEquipes(f)})));
 }
-function formOS(e,o,prog){
+/* ===== TROCA DE ÂNODO (Arthur, 30/12): aba dentro de Caldeiraria. A OS da equipe recebe tipo_os "anodo" e
+   anodos[{id,pos,velho:{id,url},novo:{id,url}}]. Cada ânodo precisa da foto do velho e da foto do novo; sem as duas a OS não conclui. */
+const anOk=a=>!!(a.velho&&a.novo);
+const anFotos=o=>(o.anodos||[]).flatMap((a,i)=>[["velho","Ânodo velho"],["novo","Ânodo novo"]].filter(([k])=>a[k]).map(([k,l])=>Object.assign({},a[k],{leg:l+" · "+(a.pos||"nº "+(i+1))})));
+const anRes=o=>{const L=o.anodos||[];return L.filter(anOk).length+"/"+L.length+" ânodo(s) com as duas fotos"};
+const anPar=a=>el("div",{class:"fslot-im"},[["velho","Velho"],["novo","Novo"]].map(([k,l])=>{const u=a[k]&&safeUrl(a[k].url);return el("div",{},el("div",{class:"sub",text:l}),u?el("img",{src:u,alt:"Ânodo "+l.toLowerCase()+" · "+(a.pos||""),loading:"lazy",onclick:()=>zoom(u)}):el("span",{class:"pill p-bad",text:"falta foto"}))}));
+function anodoUI(prev){
+  const L=(prev||[]).map(a=>Object.assign({},a,{f:{}}));const box=el("div",{class:"fslots"}),stx=el("div",{class:"sub"});
+  const lado=(a,k,l)=>{const id="an_"+k+"_"+a.id;const im=el("div",{class:"fslot-im"});
+    const ver=()=>{const u=a.f[k]?URL.createObjectURL(a.f[k]):a[k]&&safeUrl(a[k].url);im.replaceChildren(u?el("img",{src:u,alt:l,onclick:()=>zoom(u)}):el("span",{class:"pill p-bad",text:"falta foto"}))};
+    const inp=el("input",{type:"file",accept:"image/*",capture:"environment",id});inp.addEventListener("change",()=>{if(inp.files[0]){a.f[k]=inp.files[0];ver()}});ver();
+    return el("div",{class:"f"},el("label",{for:id,text:l}),im,inp);};
+  const draw=()=>box.replaceChildren(...L.map((a,i)=>{const p=el("input",{id:"an_p_"+a.id,value:a.pos||"",placeholder:"Ex.: BB, caverna 45, nº 12"});p.addEventListener("input",()=>{a.pos=p.value});
+    return el("div",{class:"fslot"},el("div",{class:"row"},el("b",{text:"Ânodo "+(i+1)}),el("span",{class:"spacer"}),el("button",{type:"button",class:"btn sm bad",text:"Remover",onclick:()=>{if((a.velho||a.novo||a.f.velho||a.f.novo)&&!confirm("Remover este ânodo e as fotos dele?"))return;L.splice(L.indexOf(a),1);draw()}})),
+      field("Posição do ânodo",p),el("div",{class:"frow"},lado(a,"velho","Foto do ânodo velho"),lado(a,"novo","Foto do ânodo novo")));}));
+  const add=()=>{L.push({id:uid("an"),pos:"",f:{}});draw()};if(!L.length)add();else draw();
+  const usados=()=>L.filter(a=>(a.pos||"").trim()||a.velho||a.novo||a.f.velho||a.f.novo);
+  return{node:el("div",{},el("h4",{text:"Ânodos trocados"}),el("div",{class:"sub",text:"Para cada ânodo, foto do velho e foto do novo. Dá para salvar com a foto do velho e voltar depois para colocar a do novo; a OS só conclui com as duas."}),box,stx,el("button",{type:"button",class:"btn sm",text:"+ Ânodo",onclick:add})),
+    falta:()=>{const U=usados();if(!U.length)return"Inclua pelo menos um ânodo com a foto do velho e a do novo.";
+      const F=U.map(a=>[["velho","do velho"],["novo","do novo"]].filter(([k])=>!a[k]&&!a.f[k]).map(x=>x[1]).concat((a.pos||"").trim()?[]:["a posição"])).map((x,i)=>x.length?"ânodo "+(L.indexOf(U[i])+1)+" ("+x.join(", ").replace(/do (velho|novo)/g,"foto do $1")+")":"").filter(Boolean);return F.length?"Para concluir, falta: "+F.join("; ")+".":""},
+    /* envia as fotos escolhidas; devolve false se alguma falhou (as enviadas ficam guardadas na tela) */
+    enviar:async()=>{let ok=true;for(const a of usados())for(const k of["velho","novo"])if(a.f[k]){const r=await uploadPhotos([a.f[k]],stx);if(r[0]){a[k]=r[0];delete a.f[k]}else ok=false}return ok},
+    get:()=>usados().map(a=>({id:a.id,pos:(a.pos||"").trim(),velho:a.velho||null,novo:a.novo||null}))};}
+function vAnodo(m){
+  const eqs=equipesDe("Caldeiraria IRATA");
+  m.append(el("div",{class:"row"},el("h3",{style:"font-size:22px",text:"Troca de ânodo"}),el("span",{class:"spacer"}),el("span",{class:"sub",text:fmtDate(ui.date)+" · turno "+ui.turno.toLowerCase()})),
+    el("div",{class:"notice",text:"Na OS, cada ânodo leva a foto do velho e a foto do novo. Sem as duas a OS não pode ser concluída."}));
+  const todas=arr("os_equipe").filter(o=>o.tipo_os==="anodo"),an=todas.flatMap(o=>o.anodos||[]);
+  m.append(el("div",{class:"kpis"},kpi(todas.length,"OS de ânodo no projeto"),kpi(an.filter(anOk).length,"Ânodos com as duas fotos"),kpi(an.filter(a=>!anOk(a)).length,"Ânodos com foto faltando",an.some(a=>!anOk(a))?"var(--bad)":null)));
+  if(!eqs.length){m.append(el("div",{class:"card empty"},"Nenhuma equipe de caldeiraria cadastrada. ",isPlan()?el("button",{class:"btn sm",text:"Cadastrar equipes",onclick:()=>formEquipes("Caldeiraria IRATA")}):null));}
+  const doTurno=eqs.filter(e=>e.turno===ui.turno);
+  if(eqs.length&&!doTurno.length)m.append(el("div",{class:"card empty",text:"Nenhuma equipe neste turno. Troque o turno no topo."}));
+  m.append(el("div",{class:"grid"},doTurno.map(e=>{const o=arr("os_equipe").find(x=>x.data===ui.date&&x.turno===ui.turno&&x.equipe_id===e.id),an_=o&&o.tipo_os==="anodo";
+    const c=el("div",{class:"card eqcard"},el("div",{class:"row"},el("b",{text:e.nome}),el("span",{class:"spacer"}),an_?el("span",{class:"pill "+(OS_ST[o.situacao]||"p-info"),text:o.situacao}):el("span",{class:"pill p-mute",text:"sem OS de ânodo"})),el("div",{class:"sub",text:"Supervisor: "+(e.supervisor||"—")}));
+    if(an_)c.append(el("div",{style:"font-weight:600",text:o.numero+" · "+o.servico}),el("div",{class:"sub",text:[o.local,anRes(o)].filter(Boolean).join(" · ")}),...(o.anodos||[]).map(a=>el("div",{},el("div",{class:"sub",text:a.pos||"Posição não informada"}),anPar(a))));
+    else if(o)c.append(el("div",{class:"sub",text:"Já tem a "+o.numero+" neste turno: "+o.servico+". Os ânodos entram nessa mesma OS."}));
+    c.append(el("div",{class:"row"},el("button",{class:"btn sm"+(an_?"":" pri"),text:an_?"Atualizar OS":o?"Incluir ânodos na OS":"Abrir OS de troca de ânodo",onclick:()=>formOS(e,o||null,null,"anodo")})));return c;})));
+  const outras=todas.filter(o=>!(o.data===ui.date&&o.turno===ui.turno)).sort((a,b)=>(b.data+b.turno).localeCompare(a.data+a.turno));
+  if(outras.length)m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Outros dias e turnos"}),el("div",{class:"list"},outras.slice(0,60).map(o=>el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:o.numero+" · "+o.equipe}),el("div",{class:"s",text:fmtDate(o.data)+" · "+o.turno+" · "+anRes(o)})),el("span",{class:"pill "+((o.anodos||[]).length&&(o.anodos||[]).every(anOk)?"p-ok":"p-bad"),text:(o.anodos||[]).length&&(o.anodos||[]).every(anOk)?"fotos ok":"falta foto"}),el("button",{class:"btn sm",text:"Ver",onclick:()=>{ui.date=o.data;ui.turno=o.turno;$("#fDate").value=o.data;render()}}))))));
+}
+function formOS(e,o,prog,tipo){
   if(!needWho())return;
   sheet((o?"OS "+o.numero:"Abrir OS")+" · "+e.nome,(b,close)=>{
-    const sv_=el("textarea",{id:"os_s",placeholder:"Serviço que a equipe vai realizar hoje"});sv_.value=o?o.servico:(prog?prog.servico:"");
+    const sv_=el("textarea",{id:"os_s",placeholder:"Serviço que a equipe vai realizar hoje"});sv_.value=o?o.servico:(prog?prog.servico:tipo==="anodo"?"Troca de ânodo":"");
+    const temAn=e.frente==="Caldeiraria IRATA"&&(modOn("servicos/Troca de ânodo")||o&&o.tipo_os==="anodo");
+    const tpo=temAn?sel("os_tp",[["","Serviço geral"],["anodo","Troca de ânodo"]],tipo||(o&&o.tipo_os)||""):null;const an=temAn?anodoUI(o&&o.anodos):null;
+    const ehAn=()=>!!(tpo&&tpo.value==="anodo");const verAn=()=>{if(an)an.node.hidden=!ehAn()};if(tpo)tpo.addEventListener("change",verAn);verAn();
     const ar=sel("os_a",[["","Área (opcional)"]].concat(arr("areas").filter(a=>a.frente===e.frente||a.frente==="Caldeiraria"||a.frente==="IRATA").map(a=>[a.id,a.frente+" · "+a.nome])),o?o.area_id||"":(prog?prog.area_id||"":""));
     const lo=el("input",{id:"os_l",value:o?o.local||"":(prog?prog.local||"":""),placeholder:"Local exato (tanque, costado, compartimento)"});
     const so=pSel("os_so",o?o.solicitante||"":"",{ph:"Quem pediu o serviço…"});const dl=el("datalist",{id:"os_sol"},[...new Set(arr("os_equipe").map(x=>x.solicitante).filter(Boolean))].map(s=>el("option",{value:s})));
@@ -3147,16 +3190,21 @@ function formOS(e,o,prog){
     const tbox=el("div",{class:"marcos"},MARCOS.map(([k,l])=>el("label",{class:"mk",for:"os_"+k},el("small",{text:l}),T[k],el("button",{type:"button",class:"btn sm",style:"margin-top:4px;min-height:30px",text:"agora",onclick:()=>{T[k].value=nowHM()}}))));
     const re=el("textarea",{id:"os_r",placeholder:"Resultado / pendências (ao concluir)"});re.value=o?o.resultado||"":"";
     const fi=el("input",{id:"os_f",type:"file",accept:"image/*",capture:"environment",multiple:true});const fs=el("div",{class:"sub"});const er=el("div",{class:"err"});
-    b.append(el("div",{class:"sub",text:fmtDate(ui.date)+" · turno "+ui.turno.toLowerCase()+" · "+e.frente}),prog?el("div",{class:"notice"},"Pré-preenchida pelo cronograma detalhado. Ajuste se o serviço mudou."):null,field("Serviço",sv_),el("div",{class:"frow"},field("Área",ar),field("Local",lo)),el("div",{class:"f"},el("label",{for:"os_so",text:"Solicitante do serviço"}),so,dl),
+    b.append(el("div",{class:"sub",text:fmtDate(ui.date)+" · turno "+ui.turno.toLowerCase()+" · "+e.frente}),prog?el("div",{class:"notice"},"Pré-preenchida pelo cronograma detalhado. Ajuste se o serviço mudou."):null,tpo?field("Tipo de serviço",tpo):null,field("Serviço",sv_),el("div",{class:"frow"},field("Área",ar),field("Local",lo)),el("div",{class:"f"},el("label",{for:"os_so",text:"Solicitante do serviço"}),so,dl),
       el("div",{class:"frow"},field("Supervisor da equipe",sup),field("Presentes",pr),field("Equipe completa?",cp)),el("div",{class:"sub",text:"Quem está na equipe hoje (gera o efetivo e o HH)"}),eqm.el,pSelNota(),
-      el("div",{class:"sub",text:"Horários do dia (toque em agora para marcar)"}),tbox,el("div",{class:"frow"},field("Nº da PT",ptn),o?field("Situação",si):null),o?field("Resultado",re):null,o?el("div",{class:"frow"},field("Cumpriu o compromisso do turno? (PPC)",cu),field("Se não, por quê",mn)):null,field("Fotos (opcional)",fi),fs,o?thumbs(o.fotos):null,er,
+      el("div",{class:"sub",text:"Horários do dia (toque em agora para marcar)"}),tbox,el("div",{class:"frow"},field("Nº da PT",ptn),o?field("Situação",si):null),o?field("Resultado",re):null,an?an.node:null,o?el("div",{class:"frow"},field("Cumpriu o compromisso do turno? (PPC)",cu),field("Se não, por quê",mn)):null,field("Fotos (opcional)",fi),fs,o?thumbs(o.fotos):null,er,
       el("div",{class:"row"},el("span",{class:"spacer"}),el("button",{class:"btn pri",text:o?"Salvar OS":"Abrir OS",onclick:async ev=>{
         if(!sv_.value.trim()){er.textContent="Descreva o serviço.";return}if(!so.value){er.textContent="Selecione o solicitante.";return}if(!sup.value){er.textContent="Selecione o supervisor.";return}
-        ev.target.disabled=true;const fotos=(o&&o.fotos||[]).concat(fi.files.length?await uploadPhotos([...fi.files],fs):[]);
+        const btn=ev.target;
+        if(ehAn()&&(o&&si.value==="Concluída"||T.fim.value&&!(o&&si.value==="Não executada"))){const f=an.falta();if(f){er.textContent=f;return}}
+        er.textContent="";btn.disabled=true;
+        if(ehAn()&&!await an.enviar()){er.textContent="Uma foto de ânodo não foi enviada. Confira a internet e toque em salvar de novo.";btn.disabled=false;return}
+        const fotos=(o&&o.fotos||[]).concat(fi.files.length?await uploadPhotos([...fi.files],fs):[]);
         const num=o?o.numero:"OS."+ui.date.replace(/-/g,"").slice(2)+"."+(e.codigo||e.nome.replace(/\D/g,"").padStart(2,"0"))+(ui.turno==="Noite"?"N":"D");
         const doc=Object.assign({},o||{},{numero:num,data:ui.date,turno:ui.turno,frente:e.frente,equipe_id:e.id,equipe:e.nome,servico:sv_.value.trim(),area_id:ar.value,local:lo.value.trim(),solicitante:so.nomeSel(),supervisor:sup.nomeSel(),equipe_ids:eqm.ids(),equipe_nomes:eqm.nomes(),presentes:pr.value===""?null:+pr.value,completa:cp.value,
           situacao:o?si.value:(T.inicio.value?"Em execução":"Aberta"),passo_ids:(o&&o.passo_ids)||(prog?prog.ids:[]),programada:o?!!o.programada:!!prog,pt_num:ptn.value.trim(),resultado:o?re.value.trim():"",cumpriu:o?cu.value:"",motivo_nc:o&&cu.value&&cu.value!=="Sim"?mn.value:"",fotos},stamp());delete doc.id;MARCOS.forEach(([k])=>{doc[k]=T[k].value});if(doc.fim&&(doc.situacao==="Aberta"||doc.situacao==="Em execução"))doc.situacao="Concluída";else if(doc.inicio&&doc.situacao==="Aberta")doc.situacao="Em execução";
-        if(await save("os_equipe",o?o.id:ui.date+"_"+ui.turno+"_"+e.id,doc)){close();toast(o?"OS atualizada.":"OS "+num+" aberta.")}else ev.target.disabled=false;}})));
+        if(tpo){doc.tipo_os=tpo.value;if(ehAn())doc.anodos=an.get()}
+        if(await save("os_equipe",o?o.id:ui.date+"_"+ui.turno+"_"+e.id,doc)){close();toast(o?"OS atualizada.":"OS "+num+" aberta.")}else btn.disabled=false;}})));
   });
 }
 function formEquipes(f){sheet("Equipes · "+f,(b,close)=>{const list=el("div",{class:"list"});
@@ -3465,6 +3513,9 @@ function vServicos(m){
   if(ui.frente==="PT / APR"){ptView(m);return;}
   /* Modelo IPO (Arthur 06/12): cada frente em Entrada → Processo → Saída, com o checklist do turno no topo. */
   const tf=teamFrente(ui.frente);
+  if(ui.frente==="Caldeiraria"&&modOn("servicos/Troca de ânodo")){
+    m.append(el("div",{class:"chips"},[["","Serviços gerais"],["anodo","Troca de ânodo"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":(ui.caldV||"")===k,onclick:()=>{ui.caldV=k;render()},text:l}))));
+    if(ui.caldV==="anodo"){vAnodo(m);return;}}
   ipoFlow(m,ui.frente,ui.date,ui.turno);
   ipoHead(m,1,"Entrada","Abertura da OS de cada equipe (programada pelo cronograma): serviço, equipe presente, chegada e liberação da PT"+(ui.frente==="Pintura"?"; depois a verificação ambiental do turno.":"."));
   if(!equipesDe(tf).length)progCard(m,ui.frente,ui.date,ui.turno);
@@ -3851,7 +3902,7 @@ function relatorioDiario(d){
     el("h4",{text:"Paradas"}),tbl(["Turno","Hora","Área","Motivo","Descrição"],par.map(x=>[x.turno,x.hora,(S.areas.get(x.area_id)||{}).nome,x.motivo,x.texto]),"Nenhuma parada registrada.")));
   /* 4 fotos */
   const fotos=[];arr("registros").filter(x=>x.data===d).sort((a,b)=>(a.turno+a.hora).localeCompare(b.turno+b.hora)).forEach(x=>(x.fotos||[]).forEach(f=>fotos.push([f,((S.areas.get(x.area_id)||{}).nome||x.frente)+" · "+(x.evento==="Fim"?"Finalização":x.evento)+" "+x.hora])));
-  os.forEach(o=>(o.fotos||[]).forEach(f=>fotos.push([f,o.numero+" · "+o.equipe])));
+  os.forEach(o=>(o.fotos||[]).concat(anFotos(o)).forEach(f=>fotos.push([f,o.numero+" · "+o.equipe+(f.leg?" · "+f.leg:"")])));
   const AB="abcdefghijklmnopqrstuvwxyz";
   wrap.append(page(H(3),el("p",{text:"Fotos e evidências – Relatório "+fmtDate(d)}),fotos.length?el("div",{class:"rd-photos"},fotos.slice(0,40).map(([f,cap],i)=>{const u=safeUrl(f.url||(f.id?"/_blob/"+f.id:""));return el("figure",{},u?el("img",{src:u,alt:cap,loading:"lazy"}):null,el("figcaption",{text:(i<26?AB[i]:AB[Math.floor(i/26)-1]+AB[i%26])+") "+cap}))})):el("p",{class:"rd-na",text:"Sem fotos no dia."}),
     fotos.length>40?el("p",{class:"rd-hint",text:"Mostrando 40 de "+fotos.length+" fotos."}):null));
@@ -6099,7 +6150,7 @@ function vAprovacao(m){
   if(!pend.length)m.append(el("div",{class:"card empty",text:"Nenhum lançamento aguardando revisão em "+fmtDate(d)+"."}));
   Object.keys(APPROVABLE).forEach(c=>{if(!groups[c])return;
     m.append(el("div",{class:"card"},el("h3",{style:"font-size:20px",text:APPROVABLE[c]+" ("+groups[c].length+")"}),el("div",{class:"list"},groups[c].map(r=>{const[t,s]=describe(c,r);
-      return el("div",{class:"li",style:"flex-wrap:wrap"},el("div",{class:"main",style:"min-width:200px"},el("div",{class:"row"},el("span",{class:"t",text:t}),exTag(r)),el("div",{class:"s",text:(r.turno||"")+" · "+nameOf(r.autor_id)+" · "+s}),thumbs(r.fotos)),
+      return el("div",{class:"li",style:"flex-wrap:wrap"},el("div",{class:"main",style:"min-width:200px"},el("div",{class:"row"},el("span",{class:"t",text:t}),exTag(r)),el("div",{class:"s",text:(r.turno||"")+" · "+nameOf(r.autor_id)+" · "+s}),thumbs(c==="os_equipe"?(r.fotos||[]).concat(anFotos(r)):r.fotos)),
         el("div",{class:"row"},el("button",{class:"btn sm bad",text:"Devolver",onclick:()=>returnItem(c,r)}),el("button",{class:"btn sm ok",text:"Aprovar",onclick:async()=>{if(await patch(c,r.id,{status:"Aprovado",revisor_id:ui.who,revisado_em:new Date().toISOString(),nota_revisao:""}))toast("Aprovado.")}})));}))));});
   const rel=el("div",{class:"card"},el("h3",{style:"font-size:20px",text:"Relatórios diários por frente"}));
   rel.append(el("div",{class:"list"},frOn().map(f=>{const r=S.relatorios.get(d+"_"+f);return el("div",{class:"li"},el("div",{class:"main"},el("div",{class:"t",text:f}),el("div",{class:"s",text:r?"Liberado por "+nameOf(r.liberado_por):"Em aberto"})),el("button",{class:"btn sm",text:"Ver / liberar",onclick:()=>reportFrente(f,d)}))})));
